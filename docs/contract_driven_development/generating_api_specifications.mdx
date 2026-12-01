@@ -186,13 +186,13 @@ proxies:
       cert:
         mtlsEnabled: true
         keyStore:
-          file: proxy-server.p12
+          file: proxy-server.jks
           alias: proxy-server
           password: "${PROXY_SERVER_KEY_PASSWORD:}"
         keyStorePassword: "${PROXY_SERVER_STORE_PASSWORD:}"
       clientCert:
         keyStore:
-          file: inventory-client.p12
+          file: inventory-client.jks
           alias: inventory-client
           password: "${INVENTORY_CLIENT_KEY_PASSWORD:}"
         keyStorePassword: "${INVENTORY_CLIENT_STORE_PASSWORD:}"
@@ -210,13 +210,13 @@ proxy:
   https:
     mtlsEnabled: true
     keyStore:
-      file: proxy-server.p12
+      file: proxy-server.jks
       alias: proxy-server
       password: "${PROXY_SERVER_KEY_PASSWORD:}"
     keyStorePassword: "${PROXY_SERVER_STORE_PASSWORD:}"
   clientCert:
     keyStore:
-      file: inventory-client.p12
+      file: inventory-client.jks
       alias: inventory-client
       password: "${INVENTORY_CLIENT_KEY_PASSWORD:}"
     keyStorePassword: "${INVENTORY_CLIENT_STORE_PASSWORD:}"
@@ -232,7 +232,7 @@ Place the configuration in `specmatic.yaml` in the directory where you run `prox
 ### Record from Studio
 
 1. On the **Record API Specification** page, enter the **Target URL** and **Proxy Port**. Use the sliders button next to **Record** to open **Proxy Settings**.
-2. Use **Server Certificate** to serve the proxy over HTTPS. Select an existing keystore file or a directory for Studio to use for its `specmatic.jks` keystore. Select **Require consumer certificate** to require incoming mTLS. If the target requires a client certificate, enter its keystore file under **Client Certificate**.
+2. Use **Server Certificate** to serve the proxy over HTTPS. Choose **File** for an existing JKS keystore, or **Directory** to use a `specmatic.jks` file in that directory. Studio creates the file if needed. Select **Require consumer certificate** to require incoming mTLS. If the target requires a client certificate, enter its keystore file under **Client Certificate**.
 3. Click **Save** to apply the settings for this Studio session, then click **Record** and send traffic through the proxy.
 
 Studio opens the form with its defaults. Enter the values you want to record with. To export the recording, mark at least one endpoint for mocking before clicking **Stop**. Stop saves the recording’s settings to `specmatic.yaml`, including any passwords you entered. In v3 it replaces the entire `proxies` list with one entry. For example, an HTTP recording of the inventory API with empty certificate settings saves this list, replacing any prior entries.
