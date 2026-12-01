@@ -158,6 +158,62 @@ Example stub content might look like the following (todos_1_GET_200_1.json):
 
 💡 **Note**: The more traffic routed through the proxy, the better it becomes at accurately defining data types for the specification.
 
+### TLS for proxy recording
+
+The proxy has two connections. Configure each one according to what the client or target API requires.
+
+| Connection | Setting in v3 | What it does |
+| --- | --- | --- |
+| Client → Specmatic proxy | `cert` | Serves the proxy over HTTPS. Set `mtlsEnabled: true` here to require the client to present its own certificate. Omit the flag for ordinary HTTPS. |
+| Specmatic proxy → target API | `clientCert` | Gives the proxy a client certificate to present when the HTTPS target asks for one. Add this section for targets that require a client certificate. |
+
+For example, this proxy listens on HTTPS, requires a certificate from incoming clients, and presents a separate certificate to the inventory API.
+
+```yaml
+version: 3
+proxies:
+  - proxy:
+      target: https://inventory.example.com
+      baseUrl: https://localhost:9000
+      recordingsDirectory: specification
+      cert:
+        mtlsEnabled: true
+        keyStore:
+          file: proxy-server.p12
+          alias: proxy-server
+          password: "${PROXY_SERVER_KEY_PASSWORD:}"
+        keyStorePassword: "${PROXY_SERVER_STORE_PASSWORD:}"
+      clientCert:
+        keyStore:
+          file: inventory-client.p12
+          alias: inventory-client
+          password: "${INVENTORY_CLIENT_KEY_PASSWORD:}"
+        keyStorePassword: "${INVENTORY_CLIENT_STORE_PASSWORD:}"
+```
+
+Replace the example target and keystore paths with your own, and set the password environment variables. Use a server certificate for the proxy hostname and a client certificate the target accepts. For incoming mTLS, the proxy requires a client certificate and accepts certificates from any issuer.
+
+Place the configuration in `specmatic.yaml` in the directory where you run `proxy`. The recording command defaults to the first configured proxy. If you override `--target`, v3 selects TLS settings by the effective target’s scheme, host, and port. Use one TLS configuration per target origin. Enterprise CLI recording uses the same settings. For Enterprise `--live`, set the target in the configuration file.
+
+For a v2 configuration, put the same settings under a single `proxy` key. Use `targetUrl` for the target and `https` for the server certificate. `clientCert` has the same structure in both versions.
+
+### Record from Studio
+
+1. On the **Record API Specification** page, enter the target URL and proxy port. Use the sliders button next to **Record** to open **Proxy Settings**.
+2. Use **Server Certificate** to serve the proxy over HTTPS. Select an existing keystore file or a directory for Studio to use for its `specmatic.jks` keystore. Select **Require consumer certificate** to require incoming mTLS. If the target requires a client certificate, enter its keystore file under **Client Certificate**.
+3. Click **Save** to apply the settings for this Studio session, then click **Record** and send traffic through the proxy.
+
+Studio opens the form with its defaults. Enter the values you want to record with. To export the recording, mark at least one endpoint for mocking before clicking **Stop**. Stop saves the recording’s settings to `specmatic.yaml`, including any passwords you entered. In v3 it replaces the entire `proxies` list with one entry. For example, an HTTP recording of the inventory API with empty certificate settings saves this list, replacing any prior entries.
+
+```yaml
+proxies:
+  - proxy:
+      target: https://inventory.example.com
+      baseUrl: http://0.0.0.0:9000
+      mock:
+        - proxy_recordings.yaml
+```
+
 ## What You've Accomplished
 ✔️ Set up a Specmatic proxy server
 ✔️ Verified the proxy's health status
