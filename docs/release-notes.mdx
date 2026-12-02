@@ -6,6 +6,37 @@ description: Specmatic Enterprise release notes.
 toc_max_heading_level: 2
 ---
 
+## 1.31.0 (2026-12-02)
+
+### Added
+
+- HTTP recording proxies support independent TLS configuration for the incoming listener and upstream client certificates, including mutual TLS and client certificate configuration in V2 and V3 configuration files.
+- WSDL contracts enforce string and numeric enumerations, including inherited restrictions. Numeric enumerations use type-specific numeric equality, preserve declared spellings in generated SOAP XML, generate test variants for allowed values, and check allowed-value inclusion during backward-compatibility checks.
+- WSDL simple types support inline restrictions and unions, with member validation applied to both XML text and CDATA.
+- WSDL string restrictions enforce exact lengths, preserve regex delimiters, and preserve tabs and line breaks when escaping generated XML values.
+- Studio's Record form supports configuring and validating proxy certificates before recording starts. Saved recordings retain these settings; in v3 configuration, exporting a recording replaces the proxy list with the recorded proxy.
+- Arazzo workflows can invoke other workflows defined in the same or external Arazzo specifications, with support for passing inputs and consuming outputs. Workflow calls are supported across generation, validation, test execution and workflow mocking.
+- Studio supports discovering and adding existing Arazzo workflows as steps when building workflow via interactive editor.
+
+### Changed
+
+- Backward compatibility checks no longer list or check ordinary YAML/JSON files and schema fragments as standalone OpenAPI specifications. Shared fragments still trigger checks of affected specifications, including through transitive references.
+- The Skeptic server's default lint request deadline is increased from 12 seconds to 45 seconds.
+
+### Fixed
+
+- Insights reports preserve CLI options, including `--ci`, across Enterprise test and mock protocol runners and embedded mock runners.
+- Faker generators run only when a matching field is requested, avoiding unnecessary generator execution during discovery. Failed generators are skipped so fallback generation can proceed.
+- String pattern tokens preserve closing parentheses inside regular expressions during parsing.
+- OpenAPI linting is faster for specifications with many operations by avoiding repeated path parsing and regular expression compilation during ambiguous-path checks.
+- 401 responses now always return a response body from the Skeptic server
+- The shutdown summary for the Skeptic server now logs the requestId and specId associated to the unpublished reports
+- The CLI option to configure the maximum size of the spec allowed by the batch lint API in the Skeptic server is brought back
+- The jwt matching in the Skeptic server now works irrespective of the format of the claim present in the JWT token
+- The Skeptic server now continues accepting lint requests when Insights is blocked until the report queue reaches its configured capacity threshold and resumes as soon as usage falls below it, with a default threshold of 80%
+- The insights report queue capacity and capacity threshold in the Skeptic server can now be configured using CLI options, with a default queue capacity of 64 MiB
+- The status endpoint in the Skeptic server now shows the report queue capacity in MiB, capacity threshold, free capacity, number of queued and permanently rejected reports and whether queue admission is paused
+
 ## 1.30.0 (2026-11-25)
 
 ### Added
