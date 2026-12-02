@@ -40,12 +40,22 @@ All options are optional. Add them after `lint-server` in the command above.
 | `--allowed-config-repo-url` | Allowed configuration repository. Repeat as needed. | Any HTTP(S) URL |
 | `--allowed-spec-download-host` | Allowed specification download host. Repeat as needed. | Any host |
 | `--tls-keystore`, `--tls-key-alias` | PKCS#12 keystore and key alias; enables HTTPS. | TLS off |
+| `--insights-queue-capacity-mb` | Capacity for reports awaiting delivery to Insights, in MiB (1 MiB = 1,048,576 bytes). Must be a positive whole number. | `64` |
+| `--insights-queue-capacity-threshold` | Queue usage percentage at which new lint requests pause. Requests resume as soon as usage falls below it. Accepts whole numbers from `1` to `100`. | `80` |
 | `--background-job-max-retries` | Insights retries after the initial attempt. Accepts whole numbers from `0` to `2147483647`. Set to `0` to disable retries. | `3` |
 | `--background-job-retry-initial-delay-seconds` | Delay before the first retry. Accepts whole seconds from `1` to `9223372036854775807`. | `3` |
 | `--background-job-retry-multiplier` | Retry delay multiplier. Accepts finite numbers from `1.0` to `1.7976931348623157e308`. Set to `1.0` to keep the backoff delay constant. | `3` |
 | `--debug` | Add diagnostic and probe events to logs. | Off |
 
 The retry options' maximum values reflect the CLI's numeric types.
+
+### Queue capacity
+
+The server can continue accepting lint requests while Insights is unavailable. Completed reports wait for delivery, and publishing resumes automatically when Insights recovers.
+
+By default, new lint requests pause when the report queue is **80% full or more** and resume as soon as usage falls **below 80%**. Use `--insights-queue-capacity-mb` to change the default 64 MiB capacity and `--insights-queue-capacity-threshold` to change the pause threshold. Invalid values prevent startup.
+
+Use `/readiness` to check whether the server can accept new work and `/status` to monitor queue capacity. License expiry or shutdown can also prevent new requests from being accepted.
 
 <details>
 <summary>Authentication, source access, and HTTPS</summary>
@@ -130,10 +140,12 @@ curl -i http://localhost:8000/readiness
 | --- | --- |
 | `LICENSE_EXPIRING` | From exactly ten minutes before license expiry through the expiry time. |
 | `LICENSE_EXPIRED` | After the license expires. |
-| `INSIGHTS_BLOCKED` | The first batch in the Insights queue has exhausted its retries and is waiting for recovery. |
+| `INSIGHTS_QUEUE_ADMISSION_PAUSED` | Report queue usage is at or above the configured capacity threshold. |
 | `SHUTTING_DOWN` | Graceful shutdown has started. |
 
 During the ten-minute license drain, the server rejects new lint work with `402 LICENSE_DENIED` so it can process queued reports. Requests admitted before the cutoff may finish and enqueue reports afterward.
+
+Insights being unavailable or reporting `blocked` does not by itself make the lint server unready. While queue usage is below the configured threshold and no other readiness reason applies, `/readiness` returns `200` with `{"status":"ready"}` and no `codes` field. At or above the threshold, it returns `503` with `INSIGHTS_QUEUE_ADMISSION_PAUSED`. Readiness returns to `200` as soon as usage falls below the same threshold, provided the license is valid and shutdown has not started.
 
 In Kubernetes, use `/health` for liveness and `/readiness` for readiness. A failed readiness probe removes the pod from Service traffic while the publisher continues running. Monitor disk space and other server resources separately. For example, `/health` can still return `200` if a full disk prevents linting. A ready response describes the instance's ability to accept traffic. Individual requests still depend on configuration, profiles, source availability, and queue capacity.
 
@@ -199,6 +211,8 @@ curl -i http://localhost:8000/skeptic/lint/reports \
 When caller authentication is off, omit the `Authorization` header. `X-Request-Id` is optional; the server generates one when absent. A supplied value must be a UUID; an invalid value returns `400 INVALID_REQUEST` with a new ID. The resolved ID is returned in the response header and error body. Reuse the same ID and input for a retry of the same evaluation, and use a new ID when the evaluation changes; an omitted ID is regenerated for every request. The ID is used as Insights' `Idempotency-Key`; Insights deduplicates accepted deliveries, while the API runs linting for each `POST` and returns a new response. API responses include `Cache-Control: no-store`.
 
 ## 6. Read the response
+
+Lint requests have a default processing deadline of 45 seconds. If a request exceeds this deadline, the server returns HTTP `503` with code `SERVICE_UNAVAILABLE`.
 
 HTTP `200` means all reports were generated and accepted into the background Insights queue. It does not indicate whether lint passed or whether Insights finished processing. Each report contains a SARIF 2.1.0 document; batch and per-spec results are `success` or `failure`, with the batch failing if any report fails. Warnings and ignored findings alone do not cause failure. Maturity is separate from the lint result and can be `non-conformant`, `baseline`, `silver`, `gold` or `platinum`. The response also identifies the configuration snapshot and linter version used.
 
@@ -273,6 +287,8 @@ Handle errors by stable `code` and HTTP status; use `requestId` to correlate log
 | `500` | `INTERNAL_ERROR` | Contact the operator with the request ID. |
 | `502` / `504` | `SPEC_FETCH_FAILED`, `AUTHENTICATION_UNAVAILABLE`, `SPEC_FETCH_TIMEOUT` | Check source or JWKS availability. Source `401`, `403`, and `404` map to `502`. |
 | `503` | `CONFIG_UNAVAILABLE`, `SERVER_NOT_READY`, `SERVICE_UNAVAILABLE` | Check `/readiness` and `/status`; follow `Retry-After` when supplied. |
+
+When queue usage reaches the configured threshold, new lint requests receive `503 SERVER_NOT_READY`. Wait for `/readiness` to return `200` before retrying. Queue capacity can change between a readiness check and a submission: if the completed batch cannot fit, the request receives `503 SERVICE_UNAVAILABLE` rather than `200`. A batch rejected for queue capacity has not been accepted for Insights delivery.
 
 For `INVALID_CONFIG_TOKEN`, replace or refresh the rejected or expired repository token before retrying. For `CONFIG_UNAVAILABLE`, retry after the configuration source recovers from the network failure, timeout, or temporary upstream error.
 
@@ -408,10 +424,10 @@ The publisher sends one batch at a time in first-in, first-out order. All specif
 
 - **Accepted.** The publisher removes the batch from the queue and `unpublishedReports`. It increments `publishedBatchCount` by one and `publishedReportCount` by the number of specifications in the batch.
 - **Transient failure.** On HTTP `429`, `5xx`, a network error, or a timeout, the publisher retries the front batch using the configured backoff and honors `Retry-After` when supplied. Later batches remain `pending` with zero attempts.
-- **Retries exhausted.** The front batch becomes `blocked` and `/readiness` returns `503` with `INSIGHTS_BLOCKED`. The publisher pauses report submissions and checks Insights with `GET /actuator/health` immediately, then every 60 seconds while Insights remains unavailable. When Insights reports `UP`, the publisher resumes the front batch. The attempt count remains cumulative. Acceptance or permanent rejection clears that batch's blocking state and lets the next batch proceed. Other active readiness reasons can still keep the instance unready.
+- **Retries exhausted.** The batch becomes `blocked` until Insights recovers. Publishing pauses, checks for recovery every minute, and resumes automatically when Insights is available again. Lint requests continue while queue usage remains below the configured capacity threshold. The attempt count remains cumulative.
 - **Permanent rejection.** Other `4xx` responses mark the batch `rejected`. The publisher releases the queued payload and advances to the next batch. Rejection diagnostics remain in `unpublishedReports` until restart. Permanent rejections and pending batches leave readiness unaffected on their own.
 
-Retries and recovery attempts preserve the batch payload and its `Idempotency-Key`. The bounded queue is held in memory, so undelivered reports can be lost when the process stops. When the queue is full, the lint request returns `503 SERVICE_UNAVAILABLE`.
+Retries and recovery attempts preserve the batch payload and its `Idempotency-Key`. Reports still waiting for delivery can be lost when the server stops or restarts. New requests pause at the configured queue usage threshold with `503 SERVER_NOT_READY`. A request already being processed can still complete, but receives `503 SERVICE_UNAVAILABLE` if its reports cannot fit in the remaining capacity.
 
 ### Graceful shutdown
 
@@ -437,12 +453,37 @@ curl -i http://localhost:8000/status
 | `status`, `insights.state` | The instance's readiness and the state of Insights publishing, respectively. |
 | `license.expiresAt`, `license.status` | The license expiry timestamp in UTC and its current state (`valid`, `expiring`, or `expired`). |
 | `insights.publishedReportCount`, `insights.publishedBatchCount` | The number of specifications in successfully delivered batches and the number of successfully delivered batches, respectively. |
-| `insights.unpublishedReports` | Delivery diagnostics grouped by request ID. Use the group's repository URL and optional build ID to find the originating repository and CI build. Each group lists the specifications and their shared delivery state, attempt count, and failure details when available. |
+| `insights.queue.capacityInMb` | Configured report queue capacity in MiB, matching `--insights-queue-capacity-mb`. |
+| `insights.queue.capacityThreshold` | Queue usage percentage at which new lint requests pause, such as `"80.00%"`. |
+| `insights.queue.freeCapacity` | Percentage of queue capacity available, such as `"25.00%"`. |
+| `insights.queue.admissionPaused` | Whether queue usage is currently pausing new lint requests. If `false`, license or shutdown checks may still prevent new work. |
+| `insights.queue.reportCount` | Number of specification reports awaiting delivery, including reports being published, retried, or waiting for Insights recovery. Counts reports, not batches; a request containing two specifications contributes two reports. |
+| `insights.rejectedReportCount` | Number of specification reports permanently rejected by Insights since this instance started. These reports are excluded from `queue.reportCount`. Temporary delivery failures do not increase this count. |
+| `insights.unpublishedReports` | Delivery diagnostics grouped by request ID. Use the group's repository URL and optional build ID to find the originating repository and CI build. Each specification lists its delivery state, attempt count, and failure details when available. |
 | `configs` | Cached configuration snapshots, including the branch, commit, and stale flag. A stale flag indicates a refresh failure. The commit identifies the retained snapshot rather than the current remote Git revision. |
+
+For example, these fields in a status response show a 64 MiB queue with 25% free capacity:
+
+```json
+{
+  "insights": {
+    "queue": {
+      "capacityInMb": 64,
+      "capacityThreshold": "80.00%",
+      "freeCapacity": "25.00%",
+      "admissionPaused": false,
+      "reportCount": 2
+    },
+    "rejectedReportCount": 1
+  }
+}
+```
+
+Here the queue is 75% full, below the 80% threshold, so queue usage is not pausing new requests. Percentage fields are rounded for display; use `admissionPaused` and `/readiness` to decide whether the instance can accept work. `insights.state` can be `blocked` while the top-level `status` is `ready`.
 
 Batches waiting behind the front batch show zero attempts. Permanently rejected batches remain visible in `unpublishedReports` until restart after the publisher removes them from the active queue. The order of the diagnostics can differ from the order of the active queue.
 
-Counters and diagnostics reset when the process restarts. Use `instanceId` and `startedAt` to distinguish a fresh process from one that has drained its queue. Queue capacity can be exhausted while readiness is healthy. A request that receives `503 SERVICE_UNAVAILABLE` because the queue is full must be retried to enter the publishing queue.
+Counters and diagnostics reset when the process restarts. Use `instanceId` and `startedAt` to distinguish a fresh process from one that has delivered its queued reports. Permanently rejected reports remain visible for diagnosis but no longer occupy queue capacity. A ready response does not guarantee space for a later submission; if queue capacity prevents report acceptance, wait for capacity to recover before retrying.
 
 Keep `/status` on an internal operations network. For the response schema and examples, see the running server's `/api-docs/` or `/api-docs/openapi.yaml`.
 
