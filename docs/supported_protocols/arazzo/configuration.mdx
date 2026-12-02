@@ -64,6 +64,139 @@ systemUnderTest:
                 OrdersApi: https://orders-staging.example.com
 ```
 
+## Configure nested workflow specification
+
+When a workflow calls another workflow, the nested workflow may need different API URLs or credentials.
+You can configure it separately or let it use its caller's settings when no other settings apply.
+
+Your payment summary workflow retrieves transactions from the Payments API and calls a math operations workflow to calculate the summary.
+The math operations workflow calls the Math API, which has its own URL and credentials.
+
+### Configure each workflow specification separately
+
+List both files in the service definition and give each an entry under `runOptions.arazzo.specs`.
+The binding sources `PaymentsApi` and `MathApi` match the names in their respective workflow files.
+
+```yaml
+version: 3
+systemUnderTest:
+  service:
+    definitions:
+      - definition:
+          source:
+            filesystem:
+              directory: .
+          specs:
+            - spec:
+                id: paymentSummaryArazzo
+                path: payment.arazzo.yaml
+            - spec:
+                id: mathOperationsArazzo
+                path: math.arazzo.yaml
+    runOptions:
+      arazzo:
+        type: test
+        specs:
+          - spec:
+              id: paymentSummaryArazzo
+              baseUrls:
+                PaymentsApi: https://payments.example.com
+              security:
+                profiles:
+                  paymentsBearer:
+                    bearer:
+                      env: PAYMENTS_API_TOKEN
+                bindings:
+                  - binding:
+                      when:
+                        source: PaymentsApi
+                      use: paymentsBearer
+          - spec:
+              id: mathOperationsArazzo
+              baseUrls:
+                MathApi: https://math.example.com
+              security:
+                profiles:
+                  mathBearer:
+                    bearer:
+                      env: MATH_API_TOKEN
+                bindings:
+                  - binding:
+                      when:
+                        source: MathApi
+                      use: mathBearer
+```
+
+The math operations workflow uses its own settings when called by the payment summary workflow.<br />
+Both workflows are also selected for independent testing by default.
+
+### Configure a nested specification through the root specification
+
+To share settings, remove the math operations workflow's entry and add its API settings to the payment summary workflow's entry.
+Replace the `runOptions` in the previous example with these:
+
+```yaml
+runOptions:
+  arazzo:
+    type: test
+    specs:
+      - spec:
+          id: paymentSummaryArazzo
+          baseUrls:
+            PaymentsApi: https://payments.example.com
+            MathApi: https://math.example.com
+          security:
+            profiles:
+              paymentsBearer:
+                bearer:
+                  env: PAYMENTS_API_TOKEN
+              mathBearer:
+                bearer:
+                  env: MATH_API_TOKEN
+            bindings:
+              - binding:
+                  when:
+                    source: PaymentsApi
+                  use: paymentsBearer
+              - binding:
+                  when:
+                    source: MathApi
+                  use: mathBearer
+```
+
+The math operations workflow has no entry of its own, so it uses the payment summary workflow's settings when the service has no shared Arazzo settings.
+The bindings select the right credentials using each API's source name.
+
+### Skip independent testing for nested workflow specifications
+
+If you don't want the math operations workflow selected as a separate test, mark it as a supporting interface in the service definition:
+
+```yaml
+- spec:
+    id: mathOperationsArazzo
+    path: math.arazzo.yaml
+    supportingInterface: true
+```
+
+The workflow still runs when called and can be tested directly by selecting its path.
+
+### How specification settings are selected
+
+For each nested workflow, Specmatic checks these sources in order:
+
+1. The nested workflow's per-spec entry.
+2. Non-empty shared Arazzo settings for the nested workflow's service.
+3. Non-empty shared Arazzo settings for the root workflow's service.
+4. The immediate caller's settings.
+
+:::note
+Settings are not merged. Include everything the workflow needs in its entry. An entry with only an `id` is an empty override.
+:::
+
+:::note
+If workflow A calls B and B calls C, C inherits B's effective settings when C has no per-spec or shared settings.
+:::
+
 ## Resolve authentication at runtime
 
 Set a step parameter's `value` to `$specmatic.auth` when Specmatic should resolve the credential from a security profile at runtime. Use it for a `header` or `query` parameter defined by a security scheme in the API description. No credential is needed in the workflow input file.
