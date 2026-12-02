@@ -61,7 +61,7 @@ This file contains the input data required for executing the workflow.
 It specifies values for parameters, request bodies, or variables needed throughout the workflow.
 The format is as follows:
 
-```jsonc
+```json
 {
     "PlaceOrder": {
         "DEFAULT": {
@@ -97,9 +97,92 @@ This input file triggers two workflow test runs:
 
 #### Scenario Behavior
 
+- Provide the workflow's required inputs in `DEFAULT` or the shared root-level `DEFAULT` so that each scenario has the inputs it needs.
 - **$failureMessage** (optional): Displays a custom message if the scenario does not evaluate to true as expected.
-- The **DEFAULT** scenario must include all required inputs for convenience and completeness.
 - **Partial Scenarios**: Non-default scenarios (like `GetProducts.IsArrayEmpty`) can specify only the fields they need to override, which will automatically merge with the data from the `DEFAULT` scenario.
+
+### Scenario Assertions
+
+A scenario name tells Specmatic which step or action to check.
+For example, the `GetProducts.IsArrayEmpty` scenario above runs the workflow with the overridden email and checks that the `IsArrayEmpty` action is selected.
+
+:::note
+An assertion reports whether the expected result occurred, it does not change the workflow's control flow.
+:::
+
+#### Choose an expectation
+
+Use the step ID, optionally followed by an action name and an expectation:
+
+| Scenario name | Assertion |
+| --- | --- |
+| `stepId` or `stepId.PASS` | The step succeeds. |
+| `stepId.FAIL` | The step fails. |
+| `stepId.SKIP` | The step is skipped. |
+| `stepId.actionId` or `stepId.actionId.PASS` | The action's conditions are satisfied and it is selected. |
+| `stepId.actionId.FAIL` | The action is evaluated but not selected. |
+| `stepId.actionId.SKIP` | The action is not selected. |
+
+For example, `GetProducts.IsArrayEmpty.FAIL` checks that the `IsArrayEmpty` action is **not** selected.<br />
+`PASS` is assumed when no expectation is provided. For actions, `FAIL` and `SKIP` both check that the action was not selected.
+
+#### Nested workflow assertions
+
+To assert a step or action in a nested workflow, put the **calling step ID** before `/` and the nested assertion after it:
+
+```text
+callingStepId/stepId.actionId.FAIL
+```
+
+For example, `PlaceOrder` can call `EnsureToken` and pass its token to it:
+
+```yaml
+# Steps in the PlaceOrder workflow
+steps:
+  - stepId: ensureTokenIsFresh
+    workflowId: '$sourceDescriptions.tokenWorkflow.EnsureToken'
+    parameters:
+      - name: token
+        value: $inputs.token
+```
+
+The input file can then exercise both a valid and an expired token:
+
+```json
+{
+  "PlaceOrder": {
+    "DEFAULT": {
+      "token": "PlaceOrderToken",
+      "item": "PlaceOrderItem"
+    },
+    "ensureTokenIsFresh/checkTokenStatus.endIfTokenIsValid.FAIL": {
+      "token": "EnsureTokenValidExpired"
+    }
+  }
+}
+```
+
+The `DEFAULT` scenario runs with `PlaceOrderToken`.<br />
+The second scenario overrides `token` with `EnsureTokenValidExpired` and retains `item` from `DEFAULT`.
+
+Reading the second scenario's name from left to right:
+
+1. `ensureTokenIsFresh` — the step in `PlaceOrder` workflow that calls `EnsureToken` workflow.
+2. `/` — enter the nested workflow in this case `EnsureToken`.
+3. `checkTokenStatus.endIfTokenIsValid.FAIL` — check that this action named `endIfTokenIsValid` in workflow `EnsureToken` and step `checkTokenStatus` is not selected.
+
+For deeper calls, add each calling step ID in order. The final segment uses the same step/action/expectation forms shown above:
+
+```text
+firstCall/secondCall/targetStep.actionId.FAIL
+```
+
+#### Things to know
+
+- If a target step or action is not reached, no assertion is emitted. If it runs more than once, such as during a retry, the assertion is evaluated for each matching execution.
+- Avoid `/` in step or action IDs used in a nested scenario path and `.` in the final step or action ID. These are separators and cannot be escaped in scenario names.
+- An optional root-level `DEFAULT` supplies shared inputs to all workflows. Workflow defaults override those values, and named scenarios override their workflow's defaults.
+- When the input file contains multiple workflows, scenarios with the same name run together. A workflow that does not define a particular scenario uses its own default inputs for that run.
 
 ## Running Workflow Tests
 
