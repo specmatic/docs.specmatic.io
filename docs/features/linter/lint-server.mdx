@@ -45,6 +45,7 @@ All options are optional. Add them after `lint-server` in the command above.
 | `--background-job-max-retries` | Insights retries after the initial attempt. Accepts whole numbers from `0` to `2147483647`. Set to `0` to disable retries. | `3` |
 | `--background-job-retry-initial-delay-seconds` | Delay before the first retry. Accepts whole seconds from `1` to `9223372036854775807`. | `3` |
 | `--background-job-retry-multiplier` | Retry delay multiplier. Accepts finite numbers from `1.0` to `1.7976931348623157e308`. Set to `1.0` to keep the backoff delay constant. | `3` |
+| `--max-spec-char-size` | Maximum decoded Unicode code points allowed in each downloaded specification. Accepts positive whole numbers up to `26214400`. | `26214400` |
 | `--debug` | Add diagnostic and probe events to logs. | Off |
 
 The retry options' maximum values reflect the CLI's numeric types.
@@ -117,7 +118,7 @@ With TLS enabled, the selected port serves HTTPS only. Configure clients and pro
 
 #### Specification size limit
 
-Each downloaded specification is limited to 26,214,400 decoded Unicode code points (25 Mi code points). The server checks each file independently of the request body size and the file’s byte count, before parsing. A specification exceeding this limit returns `422 SPEC_TOO_LARGE`.
+Each downloaded specification is limited to 26,214,400 decoded Unicode code points by default. Use `--max-spec-char-size` to set a lower per-specification limit; accepted values are positive whole numbers up to `26214400`. A specification exceeding the configured limit returns `422 SPEC_TOO_LARGE`.
 </details>
 
 ## 3. Explore the API
