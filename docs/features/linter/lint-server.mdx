@@ -56,6 +56,12 @@ The server can continue accepting lint requests while Insights is unavailable. C
 
 By default, new lint requests pause when the report queue is **80% full or more** and resume as soon as usage falls **below 80%**. Use `--insights-queue-capacity-mb` to change the default 64 MiB capacity and `--insights-queue-capacity-threshold` to change the pause threshold. Invalid values prevent startup.
 
+Queue capacity counts the bytes of the serialized JSON batch payload prepared for Insights, including its reports and metadata. It is not the size of the input specification. Findings and their location snippets contribute to the payload size, so a small specification with many findings can produce a report larger than the queue capacity. Size the queue for the largest complete batch you expect to submit, with room for other reports awaiting delivery.
+
+If a single report exceeds the entire configured capacity, it cannot be queued, even when the queue is empty and the threshold is set to `100`. The lint request returns HTTP `503` with code `SERVICE_UNAVAILABLE` and message `The server cannot accept reports for Insights publishing right now.` Waiting for the queue to drain or raising only the threshold will not help; increase `--insights-queue-capacity-mb` to fit the complete serialized batch.
+
+In this case, `/status` can still show `freeCapacity: "100.00%"`, `reportCount: 0`, and `admissionPaused: false`: these fields describe current queue usage, not whether the next completed report will fit.
+
 Use `/readiness` to check whether the server can accept new work and `/status` to monitor queue capacity. License expiry or shutdown can also prevent new requests from being accepted.
 
 <details>
@@ -85,7 +91,7 @@ Both rules require `lint:run` and `reports:read` in their respective claims. Eac
 
 JSON quotes distinguish strings from numbers: `accessLevel="42"` requires the string `"42"`, while `accessLevel=42` requires the number `42`.
 
-The server uses the unverified `iss` only to look up an exact match in the configured issuer-to-JWKS map. It rejects unknown issuers. It selects the signing key from the configured JWKS endpoint, typically using `kid`, and verifies the RS256 signature. It then validates the verified issuer and audience, requires `exp`, and checks `nbf` when present. Both time checks allow 30 seconds of clock skew. The `aud` claim can be a string equal to the configured audience or an array containing it.
+The server uses the unverified `iss` only to look up an exact match in the configured issuer-to-JWKS map. It rejects unknown issuers. The JWT header must include `kid`, which selects the signing key from the configured JWKS endpoint; a missing `kid` returns `401 INVALID_TOKEN`. The server verifies the RS256 signature, then validates the verified issuer and audience, requires `exp`, and checks `nbf` when present. Both time checks allow 30 seconds of clock skew. The `aud` claim can be a string equal to the configured audience or an array containing it.
 
 By default, the provider caches up to five signing keys for 10 hours. An unseen `kid` triggers an on-demand fetch, so newly published keys can be used before the cache expires. A cached key can remain accepted for up to 10 hours after removal from JWKS. The provider fetches keys on demand, and a failed fetch leaves readiness unaffected. If a verification key is unavailable, check the configured issuer and JWKS endpoint's reachability.
 
@@ -313,7 +319,7 @@ A cache miss, stale entry, or changed repository credential requires the server 
 
 A first load that reaches Git successfully but fails configuration validation creates an entry with `commitSha: null`, `stale: false`, and a safe failure summary; background refresh retries it. If Git rejects a credential change, the server retains the previously accepted credentials and snapshot, and returns an error for that request without using either as a fallback. Concurrent loads preserve the latest accepted snapshot and credentials. An older load cannot overwrite them or restore a stale flag cleared by a later success. In-flight requests finish with the snapshot they acquired, even if it becomes stale or is evicted.
 
-While Insights delivery blocks readiness, a valid request for a new configuration repository or changed credentials can still load configuration. After a successful load, the readiness check still prevents specification fetching and linting. During graceful shutdown, new requests receive `503 SERVER_NOT_READY`, including requests that would otherwise qualify for configuration recovery.
+While queue usage is at or above the configured capacity threshold, a valid request for a new configuration repository or changed credentials can still load configuration. After a successful load, the readiness check prevents specification fetching and linting if admission remains paused. Blocked Insights delivery alone does not prevent linting while queue usage remains below the threshold. During graceful shutdown, new requests receive `503 SERVER_NOT_READY`, including requests that would otherwise qualify for configuration recovery.
 
 ### Refreshing stale entries
 
@@ -492,7 +498,7 @@ Here the queue is 75% full, below the 80% threshold, so queue usage is not pausi
 
 Batches waiting behind the front batch show zero attempts. Permanently rejected batches remain visible in `unpublishedReports` until restart after the publisher removes them from the active queue. The order of the diagnostics can differ from the order of the active queue.
 
-Counters and diagnostics reset when the process restarts. Use `instanceId` and `startedAt` to distinguish a fresh process from one that has delivered its queued reports. Permanently rejected reports remain visible for diagnosis but no longer occupy queue capacity. A ready response does not guarantee space for a later submission; if queue capacity prevents report acceptance, wait for capacity to recover before retrying.
+Counters and diagnostics reset when the process restarts. Use `instanceId` and `startedAt` to distinguish a fresh process from one that has delivered its queued reports. Permanently rejected reports remain visible for diagnosis but no longer occupy queue capacity. A ready response does not guarantee space for a later submission; if queue capacity prevents report acceptance, wait for capacity to recover before retrying. If the batch exceeds the entire capacity, increase the capacity instead; see [Queue capacity](#queue-capacity).
 
 Keep `/status` on an internal operations network. For the response schema and examples, see the running server's `/api-docs/` or `/api-docs/openapi.yaml`.
 
