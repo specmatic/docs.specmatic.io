@@ -1,0 +1,21 @@
+ln -s "$DOC_EXAMPLE_JAR" specmatic.jar
+case_number=${1:5:1}
+cp "${1%.sh}.yaml" specmatic.yaml
+# Redirect the configured Git remote to a separate, disposable contract repository.
+repo="$PWD/contracts"
+api="$repo/io/specmatic/examples/store/openapi"
+mkdir -p "$api"
+(cd "$api" && node "$OLDPWD/fixtures.js" "$case_number")
+if [[ $case_number == 1 ]]; then role=consumer; else role=provider; fi
+mv "api_products_v1_${role}_overlay.yaml" "$api/"
+git init -q -b main "$repo"
+git -C "$repo" add .
+git -C "$repo" -c user.name=Fixture -c user.email=fixture@example.org commit -qm Contracts
+export GIT_CONFIG_COUNT=1
+export GIT_CONFIG_KEY_0="url.file://$repo.insteadOf"
+export GIT_CONFIG_VALUE_0="$(awk '/url: / {print $2}' specmatic.yaml)"
+if [[ $1 == *provider.sh ]]; then
+  node provider.js &
+  pid=$!
+  trap 'kill "$pid" 2>/dev/null || true' EXIT
+fi

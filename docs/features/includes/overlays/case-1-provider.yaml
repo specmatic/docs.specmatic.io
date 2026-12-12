@@ -1,0 +1,21 @@
+version: 3
+systemUnderTest:
+  service:
+    description: Products API
+    definitions:
+      - definition:
+          source:
+            git:
+              url: https://github.com/specmatic/specmatic-order-contracts.git
+          specs:
+            - spec:
+                id: products
+                path: io/specmatic/examples/store/openapi/api_products_v1.yaml
+    data:
+      examples:
+        - directories:
+          - ./.specmatic/repos/specmatic-order-contracts/io/specmatic/examples/store/openapi/examples/providers
+    runOptions:
+      openapi:
+        type: test
+        baseUrl: http://localhost:8080
