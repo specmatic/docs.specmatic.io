@@ -38,3 +38,4 @@ jobs:
           docs/getting_started/includes/cli-quick-start
           docs/contract_driven_development/includes/contract-testing
           docs/contract_driven_development/includes/service-virtualization
+          docs/features/includes/overlays

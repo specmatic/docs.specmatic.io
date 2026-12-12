@@ -1,0 +1,26 @@
+version: 3
+dependencies:
+  services:
+    - service:
+        description: Products API
+        definitions:
+          - definition:
+              source:
+                git:
+                  url: https://github.com/specmatic/specmatic-order-contracts.git
+              specs:
+                - spec:
+                    id: products
+                    path: io/specmatic/examples/store/openapi/api_products_v1.yaml
+        data:
+          examples:
+            - directories:
+              - ./.specmatic/repos/specmatic-order-contracts/io/specmatic/examples/store/openapi/examples/consumers
+        runOptions:
+          openapi:
+            type: mock
+            baseUrl: http://0.0.0.0:9000
+            specs:
+              - spec:
+                  id: products
+                  overlayFilePath: ./.specmatic/repos/specmatic-order-contracts/io/specmatic/examples/store/openapi/api_products_v1_consumer_overlay.yaml
