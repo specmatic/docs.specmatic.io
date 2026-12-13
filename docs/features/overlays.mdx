@@ -34,7 +34,7 @@ paths:
 
 The `target` selects the operation. The `update` adds the required header.
 
-```yaml title="client.yaml"
+```yaml title="client_overlay.yaml"
 overlay: 1.0.0
 info: {title: Require a client ID, version: "1.0"}
 actions:
@@ -71,20 +71,34 @@ paths:
 
 You can provide overlay files to Specmatic in three ways.
 
-1. **Configuration** — In `specmatic.yaml` (v3), set `overlayFilePath` alongside the matching spec’s `id`. This excerpt shows how to apply `client.yaml` to the Products mock.
+1. **Configuration** — In `specmatic.yaml`, give `products.yaml` the ID `products` under `definitions`. Use the same ID under `runOptions` to apply `client_overlay.yaml` when mocking that API.
 
-   ```yaml title="specmatic.yaml" {7}
-   runOptions:
-     openapi:
-       type: mock
-       specs:
-         - spec:
-             id: products
-             overlayFilePath: client.yaml
+   ```yaml title="specmatic.yaml" {12-13,20-21}
+   version: 3
+   dependencies:
+     services:
+       - service:
+           definitions:
+             - definition:
+                 source:
+                   filesystem:
+                     directory: .
+                 specs:
+                   - spec:
+                       id: products
+                       path: products.yaml
+           runOptions:
+             openapi:
+               type: mock
+               baseUrl: http://localhost:9000
+               specs:
+                 - spec:
+                     id: products
+                     overlayFilePath: client_overlay.yaml
    ```
 
-2. **Automatic discovery** — Rename `client.yaml` to `products_overlay.yaml` and place it beside `products.yaml`.
-3. **Command line** — Some Specmatic commands accept an overlay file directly. For example, to run contract tests, use `specmatic test products.yaml --overlay-file client.yaml`.
+2. **Automatic discovery** — Rename `client_overlay.yaml` to `products_overlay.yaml` and place it beside `products.yaml`.
+3. **Command line** — Some Specmatic commands accept an overlay file directly. For example, to run contract tests, use `specmatic test products.yaml --overlay-file client_overlay.yaml`.
 
 <span id="the-api-gateway-example" />
 
