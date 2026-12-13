@@ -95,7 +95,7 @@ Suppose a consumer example for `PUT /products/956` omits the API key. The origin
 
 #### Configure the mock and contract tests
 
-The [Express consumer](https://github.com/specmatic/consumer-behind-api-gateway) starts a Specmatic mock with the consumer overlay. The [Express provider](https://github.com/specmatic/provider-behind-api-gateway-sample) runs Specmatic contract tests against the original specification. Both projects use Testcontainers. Run `npm ci` and then `npm test` in either project with Docker running.
+The [Express consumer](https://github.com/specmatic/api-gateway-consumer-sample) starts a Specmatic mock with the consumer overlay. The [Express provider](https://github.com/specmatic/provider-behind-api-gateway-sample) runs Specmatic contract tests against the original specification. Both projects use Testcontainers. Run `npm ci` and then `npm test` in either project with Docker running.
 
 Save the configuration for your role as `specmatic.yaml` in your project.
 
