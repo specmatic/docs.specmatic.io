@@ -150,9 +150,11 @@ When you start the consumer's mock, load the Products specification with this ov
 
 #### Organise examples in the central repository
 
-Keep all consumer and provider examples in the same central repository as the specification and overlays. This lets CI check each proposed change against every team's examples before the pull request is merged. For instance, if the provider makes a new product field mandatory, CI can flag consumer requests that omit it.
+For a product update, the consumer example includes the API key in the `Authorization` header. The provider example omits it because the gateway removes it. The original specification describes what the provider receives, so it would accept a consumer example for `PUT /products/956` even if the API key were missing. CI needs the consumer overlay to catch that error.
 
-Keep the two sets separate so CI can load the right contract for each. Under [`examples/`](https://github.com/specmatic/specmatic-order-contracts/tree/main/io/specmatic/examples/store/openapi/examples), use `consumers/<spec_name>/` and `providers/<spec_name>/`. Use the specification filename without its extension for `<spec_name>`. Each consumer can have its own subdirectory.
+Keep both sets of examples in the same central repository as the specification and overlay so CI can check every team’s examples before merging a change. Store them in separate directories so CI can apply the overlay only when validating consumer examples.
+
+Under [`examples/`](https://github.com/specmatic/specmatic-order-contracts/tree/main/io/specmatic/examples/store/openapi/examples), use `consumers/<spec_name>/` and `providers/<spec_name>/`. Use the specification filename without its extension for `<spec_name>`. Each consumer can have its own subdirectory.
 
 ```text
 openapi/
@@ -176,8 +178,6 @@ The [sample GitHub Actions workflow](https://github.com/specmatic/specmatic-orde
 
 - Validate the [provider examples](https://github.com/specmatic/specmatic-order-contracts/tree/main/io/specmatic/examples/store/openapi/examples/providers) against the original `api_products_v1.yaml`.
 - Validate the [consumer examples](https://github.com/specmatic/specmatic-order-contracts/tree/main/io/specmatic/examples/store/openapi/examples/consumers) against the same specification with the consumer overlay applied.
-
-Suppose a consumer example for `PUT /products/956` omits the API key. The original specification would accept it. Applying the overlay lets CI catch the missing header before the change reaches the gateway.
 
 #### Configure the mock and contract tests
 
