@@ -51,12 +51,13 @@ actions:
 
 Specmatic sees the following specification after applying the overlay.
 
-```yaml {6-10}
+```yaml {6-11}
 openapi: 3.0.3
 info: {title: Products, version: "1.0"}
 paths:
   /products:
     get:
+      # The overlay adds this section. It was absent from the original spec.
       parameters:
         - name: X-Client-ID
           in: header
@@ -68,11 +69,11 @@ paths:
 
 ### Using overlays in Specmatic
 
-Choose one way to load the overlay.
+You can provide overlay files to Specmatic in three ways.
 
 1. **Configuration** — In `specmatic.yaml` (v3), set `overlayFilePath: client.yaml` on the matching `spec` under `runOptions.openapi.specs`.
 2. **Automatic discovery** — Rename `client.yaml` to `products_overlay.yaml` and place it beside `products.yaml`.
-3. **Command line** — For contract tests, run `specmatic test products.yaml --overlay-file client.yaml`.
+3. **Command line** — Some Specmatic commands accept an overlay file directly. For example, to run contract tests, use `specmatic test products.yaml --overlay-file client.yaml`.
 
 <span id="the-api-gateway-example" />
 
