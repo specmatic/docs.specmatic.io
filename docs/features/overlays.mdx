@@ -189,7 +189,7 @@ Save the configuration for your role as `specmatic.yaml` in your project.
 <Tabs groupId="products-role">
   <TabItem value="consumer" label="Consumer mock">
 
-The mock loads only consumer examples from `examples/consumers/`.
+Point `directories` to your own folder under `examples/consumers/api_products_v1/`. Here, Consumer 1 loads external examples from `consumer1_examples/`. CI still validates examples from every consumer.
 
 Specmatic clones the central Git repository into `.specmatic/repos/specmatic-order-contracts/` in your project. The specification path is relative to the repository root. Set `overlayFilePath` and the example directories relative to your project, starting with `./.specmatic/repos/specmatic-order-contracts/`.
 
@@ -268,7 +268,7 @@ Save the configuration for your role as `specmatic.yaml` in your project.
 <Tabs groupId="products-role">
   <TabItem value="consumer" label="Consumer mock">
 
-The mock loads only consumer examples from `examples/consumers/`.
+Point `directories` to your own folder under `examples/consumers/api_products_v1/`. Here, Consumer 1 loads external examples from `consumer1_examples/`. CI still validates examples from every consumer.
 
 <CodeBlock language="yaml" title="specmatic.yaml">{require('./includes/overlays/case-2-consumer.yaml?raw').trimEnd()}</CodeBlock>
 

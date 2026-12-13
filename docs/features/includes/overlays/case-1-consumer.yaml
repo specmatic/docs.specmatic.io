@@ -15,7 +15,7 @@ dependencies:
         data:
           examples:
             - directories:
-              - ./.specmatic/repos/specmatic-order-contracts/io/specmatic/examples/store/openapi/examples/consumers
+              - ./.specmatic/repos/specmatic-order-contracts/io/specmatic/examples/store/openapi/examples/consumers/api_products_v1/consumer1_examples
         runOptions:
           openapi:
             type: mock
