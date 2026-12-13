@@ -268,7 +268,7 @@ Save the configuration for your role as `specmatic.yaml` in your project.
 <Tabs groupId="products-role">
   <TabItem value="consumer" label="Consumer mock">
 
-Each consumer points to its own set of examples. In this example, Consumer 1 uses the examples in `examples/consumers/api_products_v1/consumer1_examples/`, so its mock loads only the external examples relevant to Consumer 1. CI continues to validate examples from all consumers.
+Each consumer points to its own set of examples. Here, Consumer 1 uses the examples in `examples/consumers/api_products_v1/consumer1_examples/`, so its mock loads only the external examples relevant to Consumer 1. CI continues to validate examples from all consumers.
 
 <CodeBlock language="yaml" title="specmatic.yaml">{require('./includes/overlays/case-2-consumer.yaml?raw').trimEnd()}</CodeBlock>
 
