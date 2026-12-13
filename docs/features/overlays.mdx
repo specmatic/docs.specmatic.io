@@ -159,13 +159,13 @@ openapi/
 ├── api_products_v1.yaml
 ├── api_products_v1_consumer_overlay.yaml
 └── examples/
-    ├── consumers/
+    ├── consumers/  # CI validates these examples against the spec with the consumer overlay applied.
     │   └── api_products_v1/
     │       ├── consumer1_examples/
     │       │   └── consumer1.json
     │       └── consumer2_examples/
     │           └── consumer2.json
-    └── providers/
+    └── providers/  # CI validates these examples against the original spec.
         └── api_products_v1/
             ├── common1.json
             ├── common2.json
