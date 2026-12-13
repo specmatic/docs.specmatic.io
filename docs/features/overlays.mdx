@@ -114,7 +114,11 @@ flowchart LR
     G -->|Without API key| P[Provider]
 ```
 
-The method, path and request body are the same on both sides. Only the request to the gateway includes the `Authorization` header. If you kept two complete specifications, you would have to update both whenever the product schema changed. With an overlay, you maintain the shared details once and describe only the differences.
+The method, path and request body are the same on both sides. Only the request to the gateway includes the `Authorization` header.
+
+Two separate specifications can fall out of sync. Suppose the provider makes a field mandatory, but the gateway specification still lists it as optional. The consumer’s tests could pass against the mock even though the provider would reject the same request.
+
+With an overlay, both teams share one product schema. The overlay describes only the difference in the API key requirement.
 
 **Which side needs the overlay?** Look at the request described by your original specification. The team that sees a different request needs the overlay.
 
@@ -175,19 +179,16 @@ The [sample GitHub Actions workflow](https://github.com/specmatic/specmatic-orde
 - Validate the [provider examples](https://github.com/specmatic/specmatic-order-contracts/tree/main/io/specmatic/examples/store/openapi/examples/providers) against the original `api_products_v1.yaml`.
 - Validate the [consumer examples](https://github.com/specmatic/specmatic-order-contracts/tree/main/io/specmatic/examples/store/openapi/examples/consumers) against the same specification with the consumer overlay applied.
 
-#### Configure the mock and contract tests
+#### Test the consumer and provider independently
 
-Try either sample project to see how the two teams use the same specification.
-
-- The [consumer sample](https://github.com/specmatic/api-gateway-consumer-sample) applies the consumer overlay to mock the gateway. The mock requires an API key when you create or update a product.
-- The [provider sample](https://github.com/specmatic/provider-behind-api-gateway-sample) runs contract tests against the Express service using the original specification. The tests send requests without an API key.
-
-Both projects use Testcontainers. With Docker running, run `npm ci` and then `npm test` in the sample project.
-
-Save the configuration for your role as `specmatic.yaml` in your project.
+Both teams use the same OpenAPI specification. Only the consumer needs the overlay.
 
 <Tabs groupId="products-role">
-  <TabItem value="consumer" label="Consumer mock">
+  <TabItem value="consumer" label="Test the consumer">
+
+##### Mock the gateway
+
+To test your consumer without running the gateway or provider, point your application at a Specmatic mock. Apply the consumer overlay to the provider specification. The mock requires an API key when your application creates or updates a product.
 
 Each consumer points to its own set of examples. The sample application represents Consumer 1, so its mock loads examples from `examples/consumers/api_products_v1/consumer1_examples/`. CI continues to validate examples from all consumers.
 
@@ -195,12 +196,20 @@ Specmatic clones the central Git repository into `.specmatic/repos/specmatic-ord
 
 <CodeBlock language="yaml" title="specmatic.yaml">{require('./includes/overlays/case-1-consumer.yaml?raw').trimEnd()}</CodeBlock>
 
+[Explore the consumer sample project on GitHub](https://github.com/specmatic/api-gateway-consumer-sample)
+
   </TabItem>
-  <TabItem value="provider" label="Provider contract tests">
+  <TabItem value="provider" label="Test the provider">
+
+##### Run contract tests against the provider
+
+Run Specmatic contract tests directly against your service. Use the original provider specification without an overlay. Specmatic sends requests without an API key, just as the gateway does after authenticating the consumer.
 
 The tests load only provider examples from `examples/providers/`.
 
 <CodeBlock language="yaml" title="specmatic.yaml">{require('./includes/overlays/case-1-provider.yaml?raw').trimEnd()}</CodeBlock>
+
+[Explore the provider sample project on GitHub](https://github.com/specmatic/provider-behind-api-gateway-sample)
 
   </TabItem>
 </Tabs>
@@ -257,23 +266,29 @@ Add these steps to your GitHub Actions job after checkout and Specmatic licence 
 
 In both cases, CI checks that examples match the contract on each side. To verify the deployed gateway, send a request with a valid API key and check that the provider receives it without the `Authorization` header.
 
-#### Configure the mock and contract tests
+#### Test the consumer and provider independently
 
-The consumer mock uses the original gateway specification. Only the provider tests apply the overlay to remove the API key requirement.
+Both teams use the same OpenAPI specification. Only the provider needs the overlay.
 
 The configurations below use `example/gateway-contracts` as a placeholder. Replace the Git URL and the repository name in the paths with those of your central repository.
 
-Save the configuration for your role as `specmatic.yaml` in your project.
-
 <Tabs groupId="products-role">
-  <TabItem value="consumer" label="Consumer mock">
+  <TabItem value="consumer" label="Test the consumer">
+
+##### Mock the gateway
+
+To test your consumer without running the gateway or provider, point your application at a Specmatic mock. Use the original gateway specification without an overlay. The mock requires an API key when your application creates or updates a product.
 
 Each consumer points to its own set of examples. The configuration below is for Consumer 1, so its mock loads examples from `examples/consumers/api_products_v1/consumer1_examples/`. CI continues to validate examples from all consumers.
 
 <CodeBlock language="yaml" title="specmatic.yaml">{require('./includes/overlays/case-2-consumer.yaml?raw').trimEnd()}</CodeBlock>
 
   </TabItem>
-  <TabItem value="provider" label="Provider contract tests">
+  <TabItem value="provider" label="Test the provider">
+
+##### Run contract tests against the provider
+
+Run Specmatic contract tests directly against your service. Apply the provider overlay to remove the API key requirement from the gateway specification. Specmatic sends requests without an API key, just as the gateway does after authenticating the consumer.
 
 The tests load only provider examples from `examples/providers/`.
 
