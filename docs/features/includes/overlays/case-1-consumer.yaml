@@ -19,7 +19,7 @@ dependencies:
         runOptions:
           openapi:
             type: mock
-            baseUrl: http://0.0.0.0:9000
+            baseUrl: "${MOCK_URL:http://localhost:9000}"
             specs:
               - spec:
                   id: products

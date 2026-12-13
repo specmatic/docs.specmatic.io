@@ -18,7 +18,7 @@ systemUnderTest:
     runOptions:
       openapi:
         type: test
-        baseUrl: http://localhost:8080
+        baseUrl: "${APP_URL:http://localhost:8080}"
         specs:
           - spec:
               id: products
