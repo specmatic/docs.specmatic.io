@@ -146,8 +146,6 @@ The [consumer overlay](https://github.com/specmatic/specmatic-order-contracts/bl
 
 <CodeBlock language="yaml" title="api_products_v1_consumer_overlay.yaml">{require('./includes/overlays/api_products_v1_consumer_overlay.yaml?raw').trimEnd()}</CodeBlock>
 
-When you start the consumer's mock, load the Products specification with this overlay. For example, a consumer updating `/products/956` sends `Authorization: example-api-key`. The provider can receive the same update without that header.
-
 #### Organise examples in the central repository
 
 For a product update, the consumer example includes the API key in the `Authorization` header. The provider example omits it because the gateway removes it. The original specification describes what the provider receives, so it would accept a consumer example for `PUT /products/956` even if the API key were missing. CI needs the consumer overlay to catch that error.
