@@ -95,7 +95,7 @@ Suppose a consumer example for `PUT /products/956` omits the API key. The origin
 
 #### Configure the mock and contract tests
 
-The consumer mock needs the overlay to require the API key. The provider tests use the original specification.
+The [Express consumer](https://github.com/specmatic/consumer-behind-api-gateway) starts a Specmatic mock with the consumer overlay. The [Express provider](https://github.com/specmatic/provider-behind-api-gateway-sample) runs Specmatic contract tests against the original specification. Both projects use Testcontainers. Run `npm ci` and then `npm test` in either project with Docker running.
 
 Save the configuration for your role as `specmatic.yaml` in your project.
 
@@ -120,7 +120,7 @@ The tests load only provider examples from `examples/providers/`.
 
 ### When the specification describes the gateway API
 
-Now suppose the original `api_products_v1.yaml` already defines `ProductsApiKey` and requires it on the two operations shown above. Consumers can use this specification directly to mock the gateway. The provider team needs to remove the API key requirement for its contract tests.
+The sample projects above use the provider specification. To see how the setup changes when the gateway defines the contract, suppose the original `api_products_v1.yaml` already defines `ProductsApiKey` and requires it on the two operations shown above. Consumers can use this specification directly to mock the gateway. The provider team needs to remove the API key requirement for its contract tests.
 
 ```mermaid
 flowchart TD
@@ -139,7 +139,7 @@ Load the specification with this overlay for provider tests. Specmatic can now g
 
 #### Adapt the CI workflow
 
-Keep the same example directories as in the [sample workflow](https://github.com/specmatic/specmatic-order-contracts/blob/main/.github/workflows/pull_request_merge_checks.yaml). Since the original specification describes the gateway, only the [provider examples](https://github.com/specmatic/specmatic-order-contracts/tree/main/io/specmatic/examples/store/openapi/examples/providers/api_products_v1) need the overlay. Validate the [consumer examples](https://github.com/specmatic/specmatic-order-contracts/tree/main/io/specmatic/examples/store/openapi/examples/consumers/api_products_v1) against the original specification.
+Validate the consumer examples against the original gateway specification. Apply the provider overlay before validating the provider examples.
 
 The two checks look like this in pseudocode.
 
@@ -147,8 +147,8 @@ The two checks look like this in pseudocode.
 gateway = load("api_products_v1.yaml")
 provider = applyOverlay(gateway, "api_products_v1_provider_overlay.yaml")
 
-validate("examples/consumers/api_products_v1/", gateway)
-validate("examples/providers/api_products_v1/", provider)
+validate("examples/consumers/", gateway)
+validate("examples/providers/", provider)
 ```
 
 In both cases, CI checks that examples match the contract on each side. To verify that the deployed gateway transforms headers correctly, send a request through it and check what the provider receives.
