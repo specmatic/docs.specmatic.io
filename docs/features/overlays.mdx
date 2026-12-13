@@ -5,180 +5,300 @@ parent: Features
 sidebar_position: 7
 exclude_nav: true
 ---
-## Overlays
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import CodeBlock from '@theme/CodeBlock';
 
 ### Introduction
-[Overlays](https://www.openapis.org/blog/2024/10/22/announcing-overlay-specification) provide a powerful mechanism to modify OpenAPI specifications without altering the base specification. They're particularly useful when you need to simulate middleware behavior, such as API gateways modifying requests, or when you need to extend an existing API specification.
 
-![Overlays diagram](../../static/img/overlays-concept.svg)
+An [OpenAPI Overlay](https://spec.openapis.org/overlay/v1.0.0.html) describes changes to an OpenAPI specification. Specmatic applies those changes when it loads the specification. The original file stays unchanged.
 
-### Understanding with a Real-World Example
+Suppose `GET /products` now requires an `X-Client-ID` header.
 
-Consider this common scenario in microservices architecture:
+#### Original specification
 
-```mermaid
-graph LR
-    Client[Client] -->|Original Headers| Gateway[API Gateway]
-    Gateway -->|Modified Headers| Backend[Backend Service]
-    style Gateway fill:#f9f,stroke:#333,stroke-width:4px
-```
-
-In this scenario:
-1. A client sends requests to your service through an API gateway
-2. The gateway modifies headers (adds new ones, transforms existing ones)
-3. Your backend service receives the modified request
-
-### Base Specification
-Here's our base employee service specification:
-
-```yaml
-openapi: 3.0.0
-info:
-  title: Employees
-  version: '1.0'
-servers: []
+```yaml title="products.yaml"
+openapi: 3.0.3
+info: {title: Products, version: "1.0"}
 paths:
-  '/employees':
-    post:
-      summary: Fetch employee details
-      tags: []
-      parameters:
-        - in: header
-          name: correlation-id
-          schema:
-            type: string
-          required: true
-          description: Request correlation ID
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Employee'
+  /products:
+    get:
       responses:
-        '200':
-          description: Details for employee id in request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Employee'
-components:
-  schemas:
-    Employee:
-      title: Employee
-      type: object
-      required:
-        - id
-        - name
-      properties:
-        id:
-          type: integer
-        name:
-          type: string
-        department:
-          type: string
-        designation:
-          type: string
+        '200': {description: OK}
 ```
 
-### Overlay Specification
-To simulate API gateway behavior, we'll use an overlay to modify headers:
+#### Overlay
 
-```yaml
+The `target` selects the operation. The `update` adds the required header.
+
+```yaml title="client_overlay.yaml"
 overlay: 1.0.0
+info: {title: Require a client ID, version: "1.0"}
 actions:
-  - target: $.paths['/employees'].post
+  - target: $.paths['/products'].get
     update:
       parameters:
-        - in: header
-          name: X-Correlation-ID
-          schema:
-            type: string
+        - name: X-Client-ID
+          in: header
           required: true
-          description: Correlation ID for request tracking
-        - in: header
-          name: X-Gateway-Token
-          schema:
-            type: string
+          schema: {type: string}
+```
+
+#### Effective specification
+
+Specmatic sees the following specification after applying the overlay.
+
+```yaml {6-11}
+openapi: 3.0.3
+info: {title: Products, version: "1.0"}
+paths:
+  /products:
+    get:
+      # The overlay adds this section. It was absent from the original spec.
+      parameters:
+        - name: X-Client-ID
+          in: header
           required: true
-          description: API Gateway authentication token
-        - in: header
-          name: X-Request-ID
-          schema:
-            type: string
-            format: uuid
-          required: true
-          description: Unique request identifier for tracing
+          schema: {type: string}
+      responses:
+        '200': {description: OK}
 ```
 
-### Using Overlays in Specmatic
+### Using overlays in Specmatic
 
-#### Step 1: Setting Up Files
-1. Save your base specification as `employees.yaml`
-2. Save your overlay specification as `gateway_overlay.yaml`
+You can provide overlay files to Specmatic in three ways.
 
-#### Step 2: Specifying Overlay Files
+1. **Configuration** — In `specmatic.yaml`, give `products.yaml` the ID `products` under `definitions`. Use the same ID under `runOptions` to apply `client_overlay.yaml` when mocking that API.
 
-You can specify overlay files in three ways:
+   ```yaml title="specmatic.yaml" {12-14,21-23}
+   version: 3
+   dependencies:
+     services:
+       - service:
+           definitions:
+             - definition:
+                 source:
+                   filesystem:
+                     directory: .
+                 specs:
+                   - spec:
+                       # Assign the ID "products" to products.yaml.
+                       id: products
+                       path: products.yaml
+           runOptions:
+             openapi:
+               type: mock
+               baseUrl: http://localhost:9000
+               specs:
+                 - spec:
+                     # Use the same ID to apply the overlay to this mock.
+                     id: products
+                     overlayFilePath: client_overlay.yaml
+   ```
 
-1. **Automatic Detection in Test Mode** (Recommended)
-  - Name your overlay file following the pattern: `<specname>_overlay.yaml`
-  - Place it in the same directory as your spec file
-  - Specmatic will automatically detect and apply it when running in test mode
+2. **Automatic discovery** — Rename `client_overlay.yaml` to `products_overlay.yaml` and place it beside `products.yaml`.
+3. **Command line** — Some Specmatic commands accept an overlay file directly. For example, to run contract tests, use `specmatic test products.yaml --overlay-file client_overlay.yaml`.
 
-Example:
-```bash
-  # If your spec file is named:
-  employees.yaml
+<span id="the-api-gateway-example" />
 
-  # Name your overlay file as:
-  employees_overlay.yaml
+<span id="understanding-with-a-real-world-example" style={{ scrollMarginTop: "var(--ifm-navbar-height)" }} />
+
+### Example: An API gateway sits between consumer and provider
+
+When a consumer creates or updates a product, it sends an API key in the `Authorization` header. The API gateway checks the key to authenticate the consumer. If the key is valid, the gateway removes the `Authorization` header and forwards the request to the provider.
+
+```mermaid
+flowchart LR
+    C[Consumer] -->|With API key| G["API gateway<br/>Checks the key and removes the header"]
+    G -->|Without API key| P[Provider]
 ```
-Note: The automatic detection is:
 
-  - Only available in test mode
-  - Case insensitive
-  - Only works with .yaml extension
-  - Requires exact naming pattern with underscore: _overlay.yaml
+The method, path and request body are the same on both sides. Only the request to the gateway includes the `Authorization` header.
 
+Two separate specifications can fall out of sync. Suppose the provider makes a field mandatory, but the gateway specification still lists it as optional. The consumer’s tests could pass against the mock even though the provider would reject the same request.
 
-2. **Command Line Approach**
+With an overlay, both teams share one product schema. The overlay describes only the difference in the API key requirement.
 
-```shell
-  specmatic test --port 9000 --overlay-file gateway_overlay.yaml
+**Which side needs the overlay?** Look at the request described by your original specification. The team that sees a different request needs the overlay.
+
+| The original specification describes | Consumer tests use | Provider tests use |
+| --- | --- | --- |
+| What the provider receives | Original + consumer overlay | Original |
+| What the consumer sends to the gateway | Original | Original + provider overlay |
+
+The gateway removes the header from live requests. The overlay changes the contract that Specmatic uses for mocks, tests and example validation.
+
+### When the specification describes the provider API
+
+The provider receives requests without the API key, so the Products API specification omits that requirement. The consumer overlay adds it back for the gateway mock.
+
+```mermaid
+flowchart TD
+    S[Provider specification] --> P[Provider contract tests]
+    S -->|Apply consumer overlay| G[Gateway specification]
+    G --> C[Gateway mock for consumer tests]
 ```
 
-3. **Environment Variable Approach**
+#### Create the consumer overlay
 
-```shell
-  export OVERLAY_FILE_PATH=gateway_overlay.yaml
-  # Then run your tests programmatically or via command line
-````
+The provider team runs contract tests against [`api_products_v1.yaml`](https://github.com/specmatic/specmatic-order-contracts/blob/6f6ecdb7a1de1d8ec47fbc88a48327b77dd9b819/io/specmatic/examples/store/openapi/api_products_v1.yaml) as it stands. The consumer team needs a mock that expects the same API key as the gateway.
 
-The environment variable approach is particularly useful when:
+The [consumer overlay](https://github.com/specmatic/specmatic-order-contracts/blob/6f6ecdb7a1de1d8ec47fbc88a48327b77dd9b819/io/specmatic/examples/store/openapi/api_products_v1_consumer_overlay.yaml) defines where to find the API key, then requires it for `POST /products` and `PUT /products/{id}`. Each `target` selects part of the specification and `update` adds the details shown below.
 
-  - Running tests programmatically
-  - Setting up CI/CD pipelines
-  - Working with test frameworks
-  - Need to specify overlays globally for multiple test runs
+<CodeBlock language="yaml" title="api_products_v1_consumer_overlay.yaml">{require('./includes/overlays/api_products_v1_consumer_overlay.yaml?raw').trimEnd()}</CodeBlock>
 
-#### Step 3: Understanding the Results
-When Specmatic runs the tests, it will send requests with the modified headers:
+#### Organise examples in the central repository
 
-```shell
-POST /employees
-X-Correlation-ID: correlation-123
-X-Gateway-Token: gateway-token-456
-X-Request-ID: 550e8400-e29b-41d4-a716-446655440000
-Content-Type: application/json
+For a product update, the consumer example includes the API key in the `Authorization` header. The provider example omits it because the gateway removes it. The original specification describes what the provider receives, so it would accept a consumer example for `PUT /products/956` even if the API key were missing. CI needs the consumer overlay to catch that error.
 
-{
-  "id": 1,
-  "name": "John Doe",
-  "department": "Engineering",
-  "designation": "Senior Engineer"
-}
+Keep both sets of examples in the same central repository as the specification and overlay so CI can check every team’s examples before merging a change. Store them in separate directories so CI can apply the overlay only when validating consumer examples.
+
+Under [`examples/`](https://github.com/specmatic/specmatic-order-contracts/tree/main/io/specmatic/examples/store/openapi/examples), use `consumers/<spec_name>/` and `providers/<spec_name>/`. Use the specification filename without its extension for `<spec_name>`. Each consumer can have its own subdirectory.
+
+```text
+openapi/
+├── api_products_v1.yaml
+├── api_products_v1_consumer_overlay.yaml
+└── examples/
+    ├── consumers/  # CI validates these examples against the spec with the consumer overlay applied.
+    │   └── api_products_v1/
+    │       ├── consumer1_examples/
+    │       │   └── consumer1.json
+    │       └── consumer2_examples/
+    │           └── consumer2.json
+    └── providers/  # CI validates these examples against the original spec.
+        └── api_products_v1/
+            ├── common1.json
+            ├── common2.json
+            └── provider1.json
 ```
+
+The [sample GitHub Actions workflow](https://github.com/specmatic/specmatic-order-contracts/blob/main/.github/workflows/pull_request_merge_checks.yaml) validates the two sets of examples separately.
+
+- Validate the [provider examples](https://github.com/specmatic/specmatic-order-contracts/tree/main/io/specmatic/examples/store/openapi/examples/providers) against the original `api_products_v1.yaml`.
+- Validate the [consumer examples](https://github.com/specmatic/specmatic-order-contracts/tree/main/io/specmatic/examples/store/openapi/examples/consumers) against the same specification with the consumer overlay applied.
+
+#### Test the consumer and provider independently
+
+Both teams use the same OpenAPI specification. Only the consumer needs the overlay.
+
+<Tabs groupId="products-role">
+  <TabItem value="consumer" label="Test the consumer">
+
+##### Mock the gateway
+
+To test your consumer without running the gateway or provider, point your application at a Specmatic mock. Apply the consumer overlay to the provider specification. The mock requires an API key when your application creates or updates a product.
+
+Each consumer points to its own set of examples. The sample application represents Consumer 1, so its mock loads examples from `examples/consumers/api_products_v1/consumer1_examples/`. CI continues to validate examples from all consumers.
+
+Specmatic clones the central Git repository into `.specmatic/repos/specmatic-order-contracts/` in your project. The specification path is relative to the repository root. Set `overlayFilePath` and the example directories relative to your project, starting with `./.specmatic/repos/specmatic-order-contracts/`.
+
+<CodeBlock language="yaml" title="specmatic.yaml">{require('./includes/overlays/case-1-consumer.yaml?raw').trimEnd()}</CodeBlock>
+
+[Explore the consumer sample project on GitHub](https://github.com/specmatic/api-gateway-consumer-sample)
+
+  </TabItem>
+  <TabItem value="provider" label="Test the provider">
+
+##### Run contract tests against the provider
+
+Run Specmatic contract tests directly against your service. Use the original provider specification without an overlay. Specmatic sends requests without an API key, just as the gateway does after authenticating the consumer.
+
+The tests load only provider examples from `examples/providers/`.
+
+<CodeBlock language="yaml" title="specmatic.yaml">{require('./includes/overlays/case-1-provider.yaml?raw').trimEnd()}</CodeBlock>
+
+[Explore the provider sample project on GitHub](https://github.com/specmatic/provider-behind-api-gateway-sample)
+
+  </TabItem>
+</Tabs>
+
+### When the specification describes the gateway API
+
+The sample projects above use the provider specification. To see how the setup changes when the gateway defines the contract, suppose the original `api_products_v1.yaml` already defines `ProductsApiKey` and requires it on the two operations shown above. Consumers can use this specification directly to mock the gateway. The provider team needs to remove the API key requirement for its contract tests.
+
+```mermaid
+flowchart TD
+    G[Gateway specification] --> C[Gateway mock for consumer tests]
+    G -->|Apply provider overlay| S[Provider specification]
+    S --> P[Provider contract tests]
+```
+
+#### Create the provider overlay
+
+Assume the API key is the only security requirement on these two operations and there is no global security requirement. Use `remove: true` to remove each operation's `security` field.
+
+<CodeBlock language="yaml" title="api_products_v1_provider_overlay.yaml">{require('./includes/overlays/api_products_v1_provider_overlay.yaml?raw').trimEnd()}</CodeBlock>
+
+Load the specification with this overlay for provider tests. Specmatic can now generate requests for both operations without the API key. Other operations keep their existing security requirements.
+
+#### Adapt the CI workflow
+
+Validate the consumer examples against the original gateway specification. Apply the provider overlay before validating the provider examples.
+
+The sample repository uses the provider specification, so it does not include the provider overlay. In your repository, save the overlay above as `api_products_v1_provider_overlay.yaml` beside the gateway specification, `api_products_v1.yaml`.
+
+Add these steps to your GitHub Actions job after checkout and Specmatic licence setup. The provider step temporarily links the overlay to the filename Specmatic discovers automatically.
+
+```yaml
+- name: Validate consumer examples
+  run: |
+    api=io/specmatic/examples/store/openapi
+    docker run --rm -v "$PWD:/usr/src/app" \
+      -v "$HOME/.specmatic:/root/.specmatic:ro" \
+      specmatic/enterprise examples validate \
+      --spec-file="$api/api_products_v1.yaml" \
+      --examples-dir="$api/examples/consumers"
+
+- name: Validate provider examples
+  run: |
+    api=io/specmatic/examples/store/openapi
+    active="$api/api_products_v1_overlay.yaml"
+    ln "$api/api_products_v1_provider_overlay.yaml" "$active"
+    trap 'rm -f "$active"' EXIT
+    docker run --rm -v "$PWD:/usr/src/app" \
+      -v "$HOME/.specmatic:/root/.specmatic:ro" \
+      specmatic/enterprise examples validate \
+      --spec-file="$api/api_products_v1.yaml" \
+      --examples-dir="$api/examples/providers"
+```
+
+In both cases, CI checks that examples match the contract on each side. To verify the deployed gateway, send a request with a valid API key and check that the provider receives it without the `Authorization` header.
+
+#### Test the consumer and provider independently
+
+Both teams use the same OpenAPI specification. Only the provider needs the overlay.
+
+The configurations below use `example/gateway-contracts` as a placeholder. Replace the Git URL and the repository name in the paths with those of your central repository.
+
+<Tabs groupId="products-role">
+  <TabItem value="consumer" label="Test the consumer">
+
+##### Mock the gateway
+
+To test your consumer without running the gateway or provider, point your application at a Specmatic mock. Use the original gateway specification without an overlay. The mock requires an API key when your application creates or updates a product.
+
+Each consumer points to its own set of examples. The configuration below is for Consumer 1, so its mock loads examples from `examples/consumers/api_products_v1/consumer1_examples/`. CI continues to validate examples from all consumers.
+
+<CodeBlock language="yaml" title="specmatic.yaml">{require('./includes/overlays/case-2-consumer.yaml?raw').trimEnd()}</CodeBlock>
+
+  </TabItem>
+  <TabItem value="provider" label="Test the provider">
+
+##### Run contract tests against the provider
+
+Run Specmatic contract tests directly against your service. Apply the provider overlay to remove the API key requirement from the gateway specification. Specmatic sends requests without an API key, just as the gateway does after authenticating the consumer.
+
+The tests load only provider examples from `examples/providers/`.
+
+Specmatic clones the central Git repository into `.specmatic/repos/gateway-contracts/` in your project. The specification path is relative to the repository root. Set `overlayFilePath` and the example directories relative to your project, starting with `./.specmatic/repos/gateway-contracts/`.
+
+<CodeBlock language="yaml" title="specmatic.yaml">{require('./includes/overlays/case-2-provider.yaml?raw').trimEnd()}</CodeBlock>
+
+  </TabItem>
+</Tabs>
 
 ### Further Reading
-For a complete list of modifications possible with overlays, refer to the [OpenAPI Overlay Specification](https://spec.openapis.org/overlay/v1.0.0.html).
+
+See the [OpenAPI Overlay Specification](https://spec.openapis.org/overlay/v1.0.0.html) for the full list of supported actions.
