@@ -108,15 +108,15 @@ You can provide overlay files to Specmatic in three ways.
 
 ### Example: An API gateway sits between consumer and provider
 
-Imagine a consumer updating a product through an API gateway. The consumer sends an authentication token in the `Authorization` header. The gateway verifies the token, removes that header and forwards an identity token in `X-Identity-Token`. The provider expects this identity token.
+When a consumer creates or updates a product, it sends an API key in the `Authorization` header. The API gateway checks the key to authenticate the consumer. If the key is valid, the gateway removes the `Authorization` header and forwards the request to the provider.
 
 ```mermaid
 flowchart LR
-    C[Consumer] -->|Authorization| G[API gateway]
-    G -->|X-Identity-Token| P[Provider]
+    C[Consumer] -->|With API key| G["API gateway<br/>Checks the key and removes the header"]
+    G -->|Without API key| P[Provider]
 ```
 
-The method, path and request body are the same on both sides. Only the headers differ. If you kept two complete specifications, you would have to update both whenever the product schema changed. With an overlay, you maintain the shared details once and describe only the differences.
+The method, path and request body are the same on both sides. Only the request to the gateway includes the `Authorization` header. If you kept two complete specifications, you would have to update both whenever the product schema changed. With an overlay, you maintain the shared details once and describe only the differences.
 
 **Which side needs the overlay?** Look at the request described by your original specification. The team that sees a different request needs the overlay.
 
@@ -125,11 +125,11 @@ The method, path and request body are the same on both sides. Only the headers d
 | What the provider receives | Original + consumer overlay | Original |
 | What the consumer sends to the gateway | Original | Original + provider overlay |
 
-The gateway transforms live requests. The overlay changes the contract that Specmatic uses for mocks, tests and example validation.
+The gateway removes the header from live requests. The overlay changes the contract that Specmatic uses for mocks, tests and example validation.
 
 ### When the specification describes the provider API
 
-Suppose the gateway requires an API key whenever a consumer creates or updates a product. The gateway checks the key and forwards the request without it. Since the Products API specification describes what the provider receives, it leaves out the API key requirement.
+The provider receives requests without the API key, so the Products API specification omits that requirement. The consumer overlay adds it back for the gateway mock.
 
 ```mermaid
 flowchart TD
@@ -240,7 +240,7 @@ validate("examples/consumers/", gateway)
 validate("examples/providers/", provider)
 ```
 
-In both cases, CI checks that examples match the contract on each side. To verify that the deployed gateway transforms headers correctly, send a request through it and check what the provider receives.
+In both cases, CI checks that examples match the contract on each side. To verify the deployed gateway, send a request with a valid API key and check that the provider receives it without the `Authorization` header.
 
 #### Configure the mock and contract tests
 
