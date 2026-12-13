@@ -73,7 +73,7 @@ You can provide overlay files to Specmatic in three ways.
 
 1. **Configuration** — In `specmatic.yaml`, give `products.yaml` the ID `products` under `definitions`. Use the same ID under `runOptions` to apply `client_overlay.yaml` when mocking that API.
 
-   ```yaml title="specmatic.yaml" {12-13,20-21}
+   ```yaml title="specmatic.yaml" {12-14,21-23}
    version: 3
    dependencies:
      services:
@@ -85,6 +85,7 @@ You can provide overlay files to Specmatic in three ways.
                      directory: .
                  specs:
                    - spec:
+                       # Assign the ID "products" to products.yaml.
                        id: products
                        path: products.yaml
            runOptions:
@@ -93,6 +94,7 @@ You can provide overlay files to Specmatic in three ways.
                baseUrl: http://localhost:9000
                specs:
                  - spec:
+                     # Use the same ID to apply the overlay to this mock.
                      id: products
                      overlayFilePath: client_overlay.yaml
    ```
