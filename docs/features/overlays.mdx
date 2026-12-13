@@ -16,9 +16,69 @@ import CodeBlock from '@theme/CodeBlock';
 
 An [OpenAPI Overlay](https://spec.openapis.org/overlay/v1.0.0.html) describes changes to an OpenAPI specification. Specmatic applies those changes when it loads the specification. The original file stays unchanged.
 
+Suppose `GET /products` now requires an `X-Client-ID` header.
+
+#### Original specification
+
+```yaml title="products.yaml"
+openapi: 3.0.3
+info: {title: Products, version: "1.0"}
+paths:
+  /products:
+    get:
+      responses:
+        '200': {description: OK}
+```
+
+#### Overlay
+
+The `target` selects the operation. The `update` adds the required header.
+
+```yaml title="client.yaml"
+overlay: 1.0.0
+info: {title: Require a client ID, version: "1.0"}
+actions:
+  - target: $.paths['/products'].get
+    update:
+      parameters:
+        - name: X-Client-ID
+          in: header
+          required: true
+          schema: {type: string}
+```
+
+#### Effective specification
+
+Specmatic sees the following specification after applying the overlay.
+
+```yaml {6-10}
+openapi: 3.0.3
+info: {title: Products, version: "1.0"}
+paths:
+  /products:
+    get:
+      parameters:
+        - name: X-Client-ID
+          in: header
+          required: true
+          schema: {type: string}
+      responses:
+        '200': {description: OK}
+```
+
+### Using overlays in Specmatic
+
+Choose one way to load the overlay.
+
+1. **Configuration** — In `specmatic.yaml` (v3), set `overlayFilePath: client.yaml` on the matching `spec` under `runOptions.openapi.specs`.
+2. **Automatic discovery** — Rename `client.yaml` to `products_overlay.yaml` and place it beside `products.yaml`.
+3. **Command line** — For contract tests, run `specmatic test products.yaml --overlay-file client.yaml`.
+
+<span id="the-api-gateway-example" />
+
 <span id="understanding-with-a-real-world-example" style={{ scrollMarginTop: "var(--ifm-navbar-height)" }} />
 
-### The API gateway example
+### Example: An API gateway sits between consumer and provider
 
 Imagine a consumer updating a product through an API gateway. The consumer sends an authentication token in the `Authorization` header. The gateway verifies the token, removes that header and forwards an identity token in `X-Identity-Token`. The provider expects this identity token.
 
@@ -184,11 +244,6 @@ Specmatic clones the central Git repository into `.specmatic/repos/gateway-contr
 
   </TabItem>
 </Tabs>
-
-### Other ways to load an overlay file
-
-- **Automatic discovery.** Place `<spec_name>_overlay.yaml` beside the specification. For example, Specmatic looks for `api_products_v1_overlay.yaml` when loading `api_products_v1.yaml`. Use this name only where you want the overlay applied.
-- **Explicit selection.** For a contract test, pass the overlay path with the `--overlay-file` option of `specmatic test`. This lets you keep a descriptive filename such as `api_products_v1_provider_overlay.yaml`.
 
 ### Further Reading
 
