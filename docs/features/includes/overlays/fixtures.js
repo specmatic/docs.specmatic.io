@@ -14,7 +14,9 @@ const spec = {
 fs.writeFileSync('api_products_v1.yaml', JSON.stringify(spec))
 for (const role of ['consumers', 'providers']) {
   const consumer = role === 'consumers'
-  const dir = `examples/${role}/api_products_v1`
+  const dir = consumer
+    ? 'examples/consumers/api_products_v1/consumer1_examples'
+    : 'examples/providers/api_products_v1'
   fs.mkdirSync(dir, {recursive: true})
   fs.writeFileSync(dir + '/update.json', JSON.stringify({
     'http-request': {method: 'PUT', path: consumer ? '/products/956' : '/products/123',
