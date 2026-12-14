@@ -24,6 +24,10 @@ The resiliency test can be configured with the following options:
 - `all` — will run both positive and negative tests
 - `positiveOnly` — will not run negative tests
 - `none` - the default
+
+For WSDL (SOAP) operations, `all` behaves like `positiveOnly`: negative tests are not generated, because a WSDL cannot
+declare the 4xx response that a negative test is verified against. See
+[schema resiliency tests](/spec_driven_api_development/contract_testing#schema-resiliency-tests) for details.
 :::
 
 :::info
