@@ -179,6 +179,8 @@ The [sample GitHub Actions workflow](https://github.com/specmatic/specmatic-orde
 - Validate the [provider examples](https://github.com/specmatic/specmatic-order-contracts/tree/main/io/specmatic/examples/store/openapi/examples/providers) against the original `api_products_v1.yaml`.
 - Validate the [consumer examples](https://github.com/specmatic/specmatic-order-contracts/tree/main/io/specmatic/examples/store/openapi/examples/consumers) against the same specification with the consumer overlay applied.
 
+For consumer validation, pass `--overlay-file=io/specmatic/examples/store/openapi/api_products_v1_consumer_overlay.yaml` alongside `--spec-file`. Leave the flag out for provider validation. Neither step needs to rename the overlay.
+
 #### Test the consumer and provider independently
 
 Both teams use the same OpenAPI specification. Only the consumer needs the overlay.
@@ -239,30 +241,9 @@ Validate the consumer examples against the original gateway specification. Apply
 
 The sample repository uses the provider specification, so it does not include the provider overlay. In your repository, save the overlay above as `api_products_v1_provider_overlay.yaml` beside the gateway specification, `api_products_v1.yaml`.
 
-Add these steps to your GitHub Actions job after checkout and Specmatic licence setup. The provider step temporarily links the overlay to the filename Specmatic discovers automatically.
+Add these steps to your GitHub Actions job after checkout and Specmatic licence setup. The provider step selects the overlay with `--overlay-file`, so both steps can run without changing files in the checkout.
 
-```yaml
-- name: Validate consumer examples
-  run: |
-    api=io/specmatic/examples/store/openapi
-    docker run --rm -v "$PWD:/usr/src/app" \
-      -v "$HOME/.specmatic:/root/.specmatic:ro" \
-      specmatic/enterprise examples validate \
-      --spec-file="$api/api_products_v1.yaml" \
-      --examples-dir="$api/examples/consumers"
-
-- name: Validate provider examples
-  run: |
-    api=io/specmatic/examples/store/openapi
-    active="$api/api_products_v1_overlay.yaml"
-    ln "$api/api_products_v1_provider_overlay.yaml" "$active"
-    trap 'rm -f "$active"' EXIT
-    docker run --rm -v "$PWD:/usr/src/app" \
-      -v "$HOME/.specmatic:/root/.specmatic:ro" \
-      specmatic/enterprise examples validate \
-      --spec-file="$api/api_products_v1.yaml" \
-      --examples-dir="$api/examples/providers"
-```
+<CodeBlock language="yaml">{require('./includes/overlays/validate-gateway-examples.yaml?raw').trimEnd()}</CodeBlock>
 
 In both cases, CI checks that examples match the contract on each side. To verify the deployed gateway, send a request with a valid API key and check that the provider receives it without the `Authorization` header.
 
