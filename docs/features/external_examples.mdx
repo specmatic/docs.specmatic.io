@@ -648,6 +648,12 @@ For a single specification, you can specify a custom examples directory:
 specmatic examples validate --spec-file employee_details.yaml --examples-dir ./custom-examples
 ```
 
+### Validate examples with an overlay
+
+Use the optional `--overlay-file` with `--spec-file` (or its alias `--contract-file`) to validate examples against a modified OpenAPI specification. You can select one example with `--example-file`, supply an `--examples-dir`, or let Specmatic find the examples. The option does not apply to `--specs-dir`.
+
+For example, if you select `consumer.yaml` for `products.yaml` and a sibling `products_overlay.yaml` exists, Specmatic applies `consumer.yaml` first and `products_overlay.yaml` last. Specmatic checks the resulting specification and validates the examples against it. See [Overlays](./overlays.mdx) for a CI example.
+
 ## Template Values <CommercialBadge/>
 
 External examples can use template values for fields that must change between environments or runs, such as tokens, IDs, etc.
