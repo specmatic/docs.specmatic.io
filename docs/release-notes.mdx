@@ -6,6 +6,33 @@ description: Specmatic Enterprise release notes.
 toc_max_heading_level: 2
 ---
 
+## 1.31.1 (2026-12-17)
+
+Includes Specmatic Core 2.58.1.
+
+### Added
+
+- CLI and MCP configuration tools now accept WSDL services and dependencies, using either a base URL or a full SOAP endpoint URL.
+
+### Changed
+
+- Arazzo reuses eligible OAuth 2.0 access tokens across workflow requests and refreshes or renews them when possible; set `SPECMATIC_ARAZZO_OAUTH2_TOKEN_CACHE_ENABLED=false` to disable reuse.
+- The embedded Kafka broker now uses KRaft instead of ZooKeeper.
+
+### Fixed
+
+- WSDL contract tests configured with `schemaResiliencyTests: all` now run only positive SOAP cases instead of failing after those cases finish.
+- WSDL mocks configured with relative specification paths now honor their configured base URL instead of falling back to port 9000.
+- CLI and MCP configuration tools write forward-slash paths on Windows so the same configuration works across platforms.
+- MCP test and mock commands now validate WSDL specifications and SOAP examples during preflight instead of rejecting them as unsupported.
+- MCP test and mock results now identify WSDL operations correctly and report their path, SOAP action, and response code.
+- Arazzo reports and Studio show nested workflow steps under their caller, including skipped and failed steps and the call duration.
+- Arazzo diagrams in HTML reports and Studio now show nested calls, control flow, and execution outcomes, with expandable calls and zoom.
+
+### Security
+
+- Updated bundled dependencies to address known vulnerabilities, including Netty and Apache MINA SSHD in Core, and Kafka, ActiveMQ, Jackson, and Thymeleaf in Enterprise.
+
 ## 1.31.0 (2026-12-02)
 
 ### Added
