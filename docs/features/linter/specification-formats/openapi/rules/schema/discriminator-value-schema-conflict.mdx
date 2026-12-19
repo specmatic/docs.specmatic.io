@@ -1,0 +1,88 @@
+---
+title: discriminator-value-schema-conflict
+sidebar_position: 49
+description: Ensure discriminator values satisfy the selected schema.
+---
+
+# `discriminator-value-schema-conflict`
+
+Ensure discriminator values satisfy the selected schema.
+
+| Attribute | Value |
+|---|---|
+| Category | Schema |
+| Maturity | Platinum |
+| OpenAPI | OpenAPI 3.0, 3.1, 3.2 |
+| Starter–Lenient | Off |
+| Recommended–Complete | Error |
+
+## Intent
+
+A value used to select a schema must also be valid for that schema's discriminator property.
+
+## Flags
+
+An explicit mapping key or implicit schema-name value that violates the property's constraints, including `type`, `enum`, `const`, `pattern`, or string length limits. Constraints inherited through `allOf` also apply.
+
+Implicit values use the referenced schema name exactly, including case. Each explicit alias is checked separately.
+
+## Does not flag
+
+- Values accepted by the property's schema.
+- Multiple aliases for the same schema when every alias is valid.
+- A missing property or unresolved mapping target; those have separate rules.
+
+## See it fail
+
+```yaml
+components:
+  schemas:
+    Pet:
+      discriminator:
+        propertyName: kind
+        mapping:
+          dog: '#/components/schemas/Dog'
+      oneOf:
+        - $ref: '#/components/schemas/Dog'
+    Dog:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum: [cat]
+```
+
+The mapping selects `Dog` using `dog`, but `kind` accepts only `cat`.
+
+## Fix it
+
+Make the property accept the mapping value:
+
+```yaml
+components:
+  schemas:
+    Dog:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum: [dog]
+```
+
+For OpenAPI 3.1 and 3.2, `const: dog` can also express a single allowed value.
+
+## Configure
+
+```yaml
+profiles:
+  default:
+    rules:
+      extends: [recommended]
+      override:
+        discriminator-value-schema-conflict: warn
+```
+
+## Nearby rules
+
+- [`discriminator-property-missing`](./discriminator-property-missing)
+- [`duplicate-oneof-discriminator`](./duplicate-oneof-discriminator)

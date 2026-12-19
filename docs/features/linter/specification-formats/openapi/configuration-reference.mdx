@@ -71,7 +71,7 @@ Use `any` to inspect all indexed nodes. Available named types depend on OpenAPI 
 
 - Core: `Root`, `Info`, `License`, `Contact`, `ExternalDocs`, `Tag`, `TagList`.
 - Servers: `Server`, `ServerList`, `ServerVariable`, `ServerVariablesMap`.
-- Paths: `Paths`, `PathItem`, `Operation`, `CallbacksMap`, `Callback`, `WebhooksMap`.
+- Paths: `Paths`, `PathItem`, `Operation`, `AdditionalOperations`, `CallbacksMap`, `Callback`, `WebhooksMap`.
 - Inputs: `Parameter`, `ParameterList`, `RequestBody`, `Encoding`, `EncodingMap`.
 - Outputs: `Responses`, `Response`, `Header`, `HeadersMap`, `Link`, `LinksMap`.
 - Content: `MediaType`, `MediaTypesMap`, `Example`, `ExamplesMap`.
@@ -79,6 +79,10 @@ Use `any` to inspect all indexed nodes. Available named types depend on OpenAPI 
 - Components: `Components`, `NamedSchemas`, `NamedResponses`, `NamedParameters`, `NamedRequestBodies`, `NamedHeaders`, `NamedExamples`, `NamedPathItems`, `NamedSecuritySchemes`, `NamedLinks`, `NamedCallbacks`.
 - Security: `SecurityScheme`, `SecurityRequirement`, `SecurityRequirementList`, `SecurityRequirementValue`, `OAuth2Flows`, `OAuth2Flow`, `ScopesMap`, `ScopeDescription`.
 - Extensions: `SpecExtension`.
+
+Custom `Operation` rules also cover `query`, `x-query`, and entries under `additionalOperations`. Webhook selectors cover both `webhooks` and `x-webhooks`.
+
+Custom `Schema` rules also cover schemas under `patternProperties`, `$defs`, `definitions`, and `unevaluatedItems`, as well as header schemas declared with `content`. Schema property selectors can target `const`, `default`, `$id`, and `$schema`.
 
 Unknown node types are rejected when linting starts.
 

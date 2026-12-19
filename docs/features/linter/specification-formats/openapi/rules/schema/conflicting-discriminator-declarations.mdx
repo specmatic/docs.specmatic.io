@@ -1,0 +1,77 @@
+---
+title: conflicting-discriminator-declarations
+sidebar_position: 47
+description: Keep discriminator declarations consistent within a composed schema.
+---
+
+# `conflicting-discriminator-declarations`
+
+Keep discriminator declarations consistent within a composed schema.
+
+| Attribute | Value |
+|---|---|
+| Category | Schema |
+| Maturity | Platinum |
+| OpenAPI | OpenAPI 3.0, 3.1, 3.2 |
+| Starter–Lenient | Off |
+| Recommended–Complete | Error |
+
+## Intent
+
+A composed schema needs one consistent way to select its subtype.
+
+## Flags
+
+Discriminator declarations that disagree on `propertyName` or mappings within an `allOf` composition, or between a schema and its `oneOf` or `anyOf` branches.
+
+## Does not flag
+
+- Matching declarations, including mappings that resolve to the same schemas.
+- A branch that repeats only a subset of its parent's explicit mappings, with the same property and targets.
+- Independent discriminators on separate alternatives or nested objects.
+
+## See it fail
+
+```yaml
+components:
+  schemas:
+    Actor:
+      allOf:
+        - discriminator:
+            propertyName: kind
+        - discriminator:
+            propertyName: type
+```
+
+The same composed schema declares two different discriminator properties.
+
+## Fix it
+
+Use the same property name and compatible mappings throughout the composition:
+
+```yaml
+components:
+  schemas:
+    Actor:
+      allOf:
+        - discriminator:
+            propertyName: kind
+        - discriminator:
+            propertyName: kind
+```
+
+## Configure
+
+```yaml
+profiles:
+  default:
+    rules:
+      extends: [recommended]
+      override:
+        conflicting-discriminator-declarations: warn
+```
+
+## Nearby rules
+
+- [`discriminator-property-missing`](./discriminator-property-missing)
+- [`discriminator-value-schema-conflict`](./discriminator-value-schema-conflict)

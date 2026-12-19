@@ -1,0 +1,86 @@
+---
+title: discriminator-property-missing
+sidebar_position: 48
+description: Declare the discriminator property in each mapped schema.
+---
+
+# `discriminator-property-missing`
+
+Declare the discriminator property in each mapped schema.
+
+| Attribute | Value |
+|---|---|
+| Category | Schema |
+| Maturity | Platinum |
+| OpenAPI | OpenAPI 3.0, 3.1, 3.2 |
+| Starter–Lenient | Off |
+| Recommended–Complete | Error |
+
+## Intent
+
+A discriminator value selects a schema. That schema must describe the property used to select it.
+
+## Flags
+
+A mapped schema that does not declare the discriminator property. This includes explicit mappings and implicit mappings based on referenced `oneOf` or `anyOf` schema names.
+
+## Does not flag
+
+- A property declared directly or inherited through `allOf`.
+- A missing mapping target; see `discriminator-mapping-unresolved`.
+
+This rule checks that the property is declared; it does not check whether it appears in `required`.
+
+## See it fail
+
+```yaml
+components:
+  schemas:
+    Pet:
+      discriminator:
+        propertyName: kind
+        mapping:
+          dog: '#/components/schemas/Dog'
+      oneOf:
+        - $ref: '#/components/schemas/Dog'
+    Dog:
+      type: object
+      properties:
+        name:
+          type: string
+```
+
+`Dog` does not declare `kind`.
+
+## Fix it
+
+Add the property to the mapped schema:
+
+```yaml
+components:
+  schemas:
+    Dog:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum: [dog]
+        name:
+          type: string
+```
+
+## Configure
+
+```yaml
+profiles:
+  default:
+    rules:
+      extends: [recommended]
+      override:
+        discriminator-property-missing: warn
+```
+
+## Nearby rules
+
+- [`discriminator-value-schema-conflict`](./discriminator-value-schema-conflict)
+- [`discriminator-mapping-unresolved`](./discriminator-mapping-unresolved)

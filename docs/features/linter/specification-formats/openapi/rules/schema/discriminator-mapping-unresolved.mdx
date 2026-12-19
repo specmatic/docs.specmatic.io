@@ -1,0 +1,80 @@
+---
+title: discriminator-mapping-unresolved
+sidebar_position: 50
+description: Ensure every explicit discriminator mapping points to an existing schema.
+---
+
+# `discriminator-mapping-unresolved`
+
+Ensure every explicit discriminator mapping points to an existing schema.
+
+| Attribute | Value |
+|---|---|
+| Category | Schema |
+| Maturity | Platinum |
+| OpenAPI | OpenAPI 3.0, 3.1, 3.2 |
+| Starter–Lenient | Off |
+| Recommended–Complete | Error |
+
+## Intent
+
+A discriminator mapping must identify a schema that consumers can use to interpret the payload.
+
+## Flags
+
+An explicit mapping whose value is empty, cannot be resolved, or points to something other than a schema, such as `#/info` or a response object.
+
+## Does not flag
+
+- Existing schemas identified by component names, local references, or external references.
+- References to nested schemas, such as a response body's schema.
+- Schemas without explicit discriminator mappings.
+
+## See it fail
+
+```yaml
+components:
+  schemas:
+    Pet:
+      discriminator:
+        propertyName: kind
+        mapping:
+          dog: '#/components/schemas/MissingDog'
+      oneOf:
+        - $ref: '#/components/schemas/Dog'
+    Dog:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum: [dog]
+```
+
+`MissingDog` does not exist.
+
+## Fix it
+
+Point the mapping to the existing schema:
+
+```yaml
+mapping:
+  dog: '#/components/schemas/Dog'
+```
+
+A component name such as `Dog` or an external reference such as `./schemas.yaml#/Dog` is also supported. Relative references are resolved from the file containing the declaration.
+
+## Configure
+
+```yaml
+profiles:
+  default:
+    rules:
+      extends: [recommended]
+      override:
+        discriminator-mapping-unresolved: warn
+```
+
+## Nearby rules
+
+- [`discriminator-property-missing`](./discriminator-property-missing)
+- [`discriminator-value-schema-conflict`](./discriminator-value-schema-conflict)

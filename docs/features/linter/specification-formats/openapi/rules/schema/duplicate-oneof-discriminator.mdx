@@ -12,7 +12,7 @@ Finds a discriminator value reused by multiple branches of the same `oneOf`.
 |---|---|
 | Category | Schema |
 | Maturity | Platinum |
-| OpenAPI | Swagger 2.0; OpenAPI 3.0, 3.1, 3.2 |
+| OpenAPI | OpenAPI 3.0, 3.1, 3.2 |
 | Starter | Off |
 | Lenient | Warning |
 | Recommended–Complete | Error |
@@ -23,11 +23,18 @@ A discriminator must identify one branch. Reused values make branch selection am
 
 ## Flags
 
-A schema with `discriminator.propertyName` and at least two `oneOf` branches when the named property has the same `const` or `enum` value in more than one branch. Inline and referenced branches are inspected.
+A discriminator value accepted by more than one branch of the same `oneOf`, based on the named property's `const` or `enum` constraints. Inline and referenced branches are checked, including properties and constraints inherited through `allOf`.
+
+An enclosing or inherited discriminator also applies when the `oneOf` is inside an `allOf` composition.
 
 ## Does not flag
 
-Unique values, schemas without both a discriminator and `oneOf`, or branches that do not constrain the discriminator with `const` or `enum`.
+- Unique values or values ruled out by the enclosing schema's constraints.
+- Shared enum values when explicit mappings or implicit schema-name mappings select different branches unambiguously.
+- Schemas without both an applicable discriminator and `oneOf`.
+- Branches with no `const` or `enum` constraint on the discriminator property, either directly or through inheritance.
+
+A mapping does not resolve ambiguity when multiple branches extend the same mapped schema.
 
 ## See it fail
 
@@ -80,4 +87,9 @@ profiles:
         duplicate-oneof-discriminator: warn
 ```
 
-Nearby: `spec-discriminator-defaultMapping`, `allof-contradictory-constraints`.
+## Nearby rules
+
+- [`discriminator-value-schema-conflict`](./discriminator-value-schema-conflict)
+- [`conflicting-discriminator-declarations`](./conflicting-discriminator-declarations)
+- [`spec-discriminator-defaultMapping`](./spec-discriminator-defaultMapping)
+- [`allof-contradictory-constraints`](./allof-contradictory-constraints)

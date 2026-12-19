@@ -1,12 +1,12 @@
 ---
 title: additional-properties-false
 sidebar_position: 6
-description: Discourage object schemas that explicitly allow arbitrary properties.
+description: Require object schemas to explicitly control additional properties.
 ---
 
 # `additional-properties-false`
 
-Reports object schemas that explicitly set `additionalProperties: true`.
+Reports object schemas that omit `additionalProperties` or set it to `true`.
 
 | Attribute | Value |
 |---|---|
@@ -25,19 +25,17 @@ Closed object schemas make payload fields explicit. Consumers can validate unkno
 
 ## Flags
 
-This rule reports a schema only when both conditions hold:
+An object schema that omits `additionalProperties` or sets it to `true`.
 
-- resolved schema type is `object`;
-- `additionalProperties` is the Boolean value `true`.
+This includes nullable objects, nested or referenced schemas, and schemas that describe object fields without an explicit `type: object`.
 
 ## Does not flag
 
 - `additionalProperties: false`.
-- An omitted `additionalProperties` field.
-- A schema-valued `additionalProperties` definition.
+- A schema-valued `additionalProperties` definition, such as `{type: string}` or `{}`.
 - Non-object schemas.
 
-The rule therefore catches explicit open-object declarations; it does not require every object to declare `additionalProperties: false`.
+Schema-valued additional properties are allowed for dictionaries. Any object schemas nested inside a dictionary are still checked.
 
 ## See it fail
 
@@ -54,10 +52,10 @@ components:
       additionalProperties: true
 ```
 
-Specmatic reports:
+Omitting `additionalProperties` also produces a finding. Specmatic reports:
 
 ```text
-Object schemas with `additionalProperties` should set it to false.
+Object schemas must set `additionalProperties` to false.
 ```
 
 ## Fix it
