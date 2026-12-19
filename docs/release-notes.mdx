@@ -6,6 +6,22 @@ description: Specmatic Enterprise release notes.
 toc_max_heading_level: 2
 ---
 
+## 1.31.2 (2026-12-19)
+
+Includes Specmatic Core 2.58.2.
+
+### Added
+
+- OpenAPI validation now reports `OAS0045` for conflicting discriminator definitions, schemas missing the field used to select a payload type, or discriminator mappings that use values the field does not allow. By default, Specmatic rejects these specifications. In lenient mode, it reports warnings and continues.
+
+### Fixed
+
+- When explicit discriminator mappings conflict with an inherited discriminator that uses schema names, Specmatic rejects the specification by default and reports the conflict. Lenient mode reports a warning and uses the explicit mappings, so payloads use your configured values.
+- Multiple discriminator values can now select the same payload schema in `oneOf` and `anyOf` definitions (for example, both `CAT` and `TIGER` can select `Cat`).
+- Discriminator mappings now respect the field's allowed values, such as an `enum`. By default, Specmatic rejects mappings outside those constraints. Lenient mode reports warnings and generates examples only for valid mappings, preserving the field's constraints.
+- Kafka mocks in the executable distribution no longer fail with `NoSuchMethodError` caused by incompatible Kafka client dependencies. The embedded controller is reachable from host-networked containers.
+- Kafka mock startup and Studio configuration errors no longer print broker properties that may contain credentials.
+
 ## 1.31.1 (2026-12-17)
 
 Includes Specmatic Core 2.58.1.
