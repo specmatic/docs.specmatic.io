@@ -6,6 +6,52 @@ description: Specmatic Enterprise release notes.
 toc_max_heading_level: 2
 ---
 
+## 1.31.2 (2026-12-19)
+
+Includes Specmatic Core 2.58.2.
+
+### Added
+
+- OpenAPI validation now reports `OAS0045` for conflicting discriminator definitions, schemas missing the field used to select a payload type, or discriminator mappings that use values the field does not allow. By default, Specmatic rejects these specifications. In lenient mode, it reports warnings and continues.
+
+### Fixed
+
+- When explicit discriminator mappings conflict with an inherited discriminator that uses schema names, Specmatic rejects the specification by default and reports the conflict. Lenient mode reports a warning and uses the explicit mappings, so payloads use your configured values.
+- Multiple discriminator values can now select the same payload schema in `oneOf` and `anyOf` definitions (for example, both `CAT` and `TIGER` can select `Cat`).
+- Discriminator mappings now respect the field's allowed values, such as an `enum`. By default, Specmatic rejects mappings outside those constraints. Lenient mode reports warnings and generates examples only for valid mappings, preserving the field's constraints.
+- Kafka mocks in the executable distribution no longer fail with `NoSuchMethodError` caused by incompatible Kafka client dependencies. The embedded controller is reachable from host-networked containers.
+- Kafka mock startup and Studio configuration errors no longer print broker properties that may contain credentials.
+
+## 1.31.1 (2026-12-17)
+
+Includes Specmatic Core 2.58.1.
+
+### Added
+
+- `specmatic config generate`, `specmatic config update add-dependency` and the MCP `generate_config` and `add_dependency_to_config` tools accept WSDL specifications. A WSDL system under test gets `wsdl` test run options with its base URL, and WSDL dependencies get `wsdl` mock run options using the dependency host and port or a supplied URL. For both, the supplied URL can be the origin or the full SOAP endpoint, such as `http://localhost:9000/ws` when the WSDL declares `/ws`.
+- The MCP server advertises resource support and notifies server-aware tool providers when it is ready, allowing providers to register resources with the running server.
+- Scribe MCP tools register and restore OpenAPI projects, expose their API operations as tools, and execute requests through the virtual service. An embedded specification browser supports Try it out, and file watching refreshes tools when specifications or shared references change.
+
+### Fixed
+
+- Configurations generated or updated on Windows write specification paths with forward slashes, so the same `specmatic.yaml` works on Windows, macOS and Linux.
+- MCP tools now validate WSDL specifications and their SOAP examples instead of reporting them as unsupported. Projects with a WSDL service can now pass the example preflight in `validate_all_examples`, `run_test_suite`, `run_contract_test` and config-mode `start_mock_server`, and invalid or competing SOAP examples are reported with the same diagnostics as OpenAPI examples.
+- Arazzo test reports and Studio now show steps executed inside nested workflow calls, including skipped and failed steps, under their calling workflow. Call-stack breadcrumbs and drilldowns show how each step was reached, and workflow-call results include execution duration.
+- Arazzo workflow diagrams in HTML reports and Studio show nested calls, control flow and execution outcomes. Calls can be expanded or collapsed, with zoom and node details available for exploring workflow paths.
+- MCP test and mock results report operations from WSDL specifications as `wsdl` operations with their path, SOAP action and response code, instead of as `openapi` operations with the SOAP action in the HTTP method field.
+- Specmatic now runs positive resiliency tests for WSDL services with `schemaResiliencyTests` enabled.
+- Fixed an issue that prevented MCP from starting WSDL mocks on the configured port.
+- Stateful virtual-service collection filtering ignores query parameters that are not fields of the resource, instead of incorrectly filtering out matching records.
+
+### Changed
+
+- Arazzo just-in-time authentication reuses eligible OAuth 2.0 access tokens across workflow requests and refreshes or renews them automatically when possible. Token reuse can be disabled with `SPECMATIC_ARAZZO_OAUTH2_TOKEN_CACHE_ENABLED=false`.
+- The in-memory Kafka broker uses Kafka 4.2.2 in KRaft mode, removing its ZooKeeper dependency.
+
+### Security
+
+- Updated bundled Kafka, ActiveMQ, Conscrypt, Thymeleaf, Commons Codec, Apache SSHD, Netty, and Jackson dependencies to address vulnerabilities, and removed the unnecessary Node.js dependency from the Docker image.
+
 ## 1.31.0 (2026-12-02)
 
 ### Added
