@@ -69,10 +69,15 @@ missing_prerequisites() {
 
   ! shell_install "$AGENT_BIN:$JAVA_11_HOME/bin:$system_path" install-specmatic-enterprise.sh --agentic-setup ||
     fail "Java 11 was accepted"
-  assert_output "Java 17 or newer is required"
+  assert_output "Found Java 11. Please upgrade to Java 17 or newer."
   [ ! -e "$home/.specmatic" ] || fail "something was downloaded without Java 17"
 
   ! shell_install "$java_path" install-specmatic-enterprise.sh --agentic-setup || fail "a missing agent CLI was accepted"
+  assert_output "The Claude Code or Codex CLI is required"
+
+  ! shell_install "$JAVA_11_HOME/bin:$system_path" install-specmatic-enterprise.sh --agentic-setup ||
+    fail "missing prerequisites were accepted"
+  assert_output "Found Java 11. Please upgrade to Java 17 or newer."
   assert_output "The Claude Code or Codex CLI is required"
   [ ! -e "$home/.specmatic" ] || fail "something was downloaded without an agent CLI"
 }
