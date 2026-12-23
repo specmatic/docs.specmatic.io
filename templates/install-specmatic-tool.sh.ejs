@@ -20,6 +20,11 @@ error() {
   echo -e "❌ \033[1;31m[ERROR]\033[0m $*"
 }
 
+unset jar_url jar_file
+<%_ if (locals.agenticSetup) { _%>
+agentic_setup=0
+<%_ } _%>
+
 DOWNLOAD_DIR="~/.specmatic"
 JAR_PATH="${DOWNLOAD_DIR}/$download_target.jar"
 
@@ -31,6 +36,11 @@ while [[ $# -gt 0 ]]; do
     -h|--help)
       echo "Usage: <%= pageName %> [--download-dir=<dir>] [--shell=bash|zsh] [--version=<version>]"
       echo "  --download-dir: Directory where $download_target.jar will be downloaded (default: ~/.specmatic/)"
+      echo "  --jar-url=<url>: Download the JAR from this URL instead, such as an internal repository"
+      echo "  --jar-file=<path>: Use a JAR already on this machine instead of downloading one"
+<%_ if (locals.agenticSetup) { _%>
+      echo "  --agentic-setup: Also install the Specmatic plugin into Claude Code and Codex"
+<%_ } _%>
       exit 0
       ;;
     --download-dir=*)
@@ -47,6 +57,25 @@ while [[ $# -gt 0 ]]; do
       shift
       tool_version="$1"
       ;;
+    --jar-url=*)
+      jar_url="${1#*=}"
+      ;;
+    --jar-url)
+      shift
+      jar_url="$1"
+      ;;
+    --jar-file=*)
+      jar_file="${1#*=}"
+      ;;
+    --jar-file)
+      shift
+      jar_file="$1"
+      ;;
+<%_ if (locals.agenticSetup) { _%>
+    --agentic-setup)
+      agentic_setup=1
+      ;;
+<%_ } _%>
     *)
       echo "Unknown argument: $1"
       echo "Usage: <%= pageName %> [--download-dir=<dir>] [--shell=bash|zsh] [--version=<version>]"
@@ -55,6 +84,54 @@ while [[ $# -gt 0 ]]; do
   esac
   shift
 done
+
+if [ -n "${jar_url+set}" ] && [ -n "${jar_file+set}" ]; then
+  error "Use either --jar-url or --jar-file, not both."
+  exit 1
+fi
+
+if [ -n "${jar_url+set}${jar_file+set}" ]; then
+  if [ -z "$jar_url$jar_file" ]; then
+    error "--jar-url and --jar-file need a value."
+    exit 1
+  fi
+  if [ -n "$tool_version" ]; then
+    error "--version cannot be combined with --jar-url or --jar-file."
+    exit 1
+  fi
+fi
+
+if [ -n "$jar_url" ]; then
+  download_urls=("$jar_url")
+fi
+
+if [ -n "$jar_file" ]; then
+  jar_file="${jar_file/#\~/$HOME}"
+  if [ ! -f "$jar_file" ]; then
+    error "JAR not found: $jar_file"
+    exit 1
+  fi
+fi
+<%_ if (locals.agenticSetup) { _%>
+
+if [ "$agentic_setup" -eq 1 ]; then
+  missing=0
+  java_major="$(java -version 2>&1 </dev/null | sed -n 's/.*version "\([0-9]*\).*/\1/p' | head -n 1)"
+  if [ "${java_major:-0}" -lt 17 ]; then
+    error "Java 17 or newer is required on your PATH. Install it from https://adoptium.net/"
+    missing=1
+  fi
+  if ! command -v claude >/dev/null 2>&1 && ! command -v codex >/dev/null 2>&1; then
+    error "The Claude Code or Codex CLI is required on your PATH. Install one of them:"
+    echo "  Claude Code: https://code.claude.com/docs/en/quickstart#step-1-install-claude-code"
+    echo "  Codex: https://learn.chatgpt.com/docs/codex/cli"
+    missing=1
+  fi
+  if [ "$missing" -eq 1 ]; then
+    exit 1
+  fi
+fi
+<%_ } _%>
 
 if [ -z "$tool_version" ]; then
   tool_version="$latest_tool_version"
@@ -68,6 +145,8 @@ if command -v wget >/dev/null 2>&1; then
 elif command -v curl >/dev/null 2>&1; then
   DOWNLOADER="curl"
   DOWNLOADER_ARGS=( --progress-bar -fLo )
+elif [ -n "$jar_file" ]; then
+  DOWNLOADER="none"
 else
   error "Neither curl nor wget is available. Please install one to proceed."
   exit 1
@@ -79,6 +158,16 @@ info "Using downloader: $DOWNLOADER"
 mkdir -p ${DOWNLOAD_DIR_ACTUAL}
 
 download_success=0
+if [ -n "$jar_file" ]; then
+  info "Copying $tool_name from $jar_file"
+  if [ ! "$jar_file" -ef "$JAR_PATH_ACTUAL" ] && ! cp "$jar_file" "$JAR_PATH_ACTUAL"; then
+    error "Could not copy $jar_file"
+    exit 1
+  fi
+  download_urls=()
+  download_success=1
+fi
+
 for original_url in "${download_urls[@]}"; do
   url="${original_url//\{tool_version\}/$tool_version}"
   info "Attempting to download $tool_name from $url"
@@ -140,9 +229,14 @@ After installation, ensure 'java' is available in your PATH.
 EOF
 fi
 
+installed="$tool_name version $tool_version"
+if [ -n "$jar_url$jar_file" ]; then
+  installed="$tool_name from $jar_url$jar_file"
+fi
+
 cat <<EOF
 ========================================================================
-✅ $tool_name version $tool_version installed successfully in:
+✅ $installed installed successfully in:
   $JAR_PATH
 
 🔗 To use $tool_name, add the following to your shell profile ($SHELL_PROFILE):
@@ -156,3 +250,19 @@ cat <<EOF
 🚀 You're ready to use $tool_name!
 ========================================================================
 EOF
+<%_ if (locals.agenticSetup) { _%>
+
+if [ "$agentic_setup" -eq 1 ]; then
+  info "Installing the Specmatic agent plugin..."
+  if ! java -Djava.awt.headless=true -jar "$JAR_PATH_ACTUAL" agent-plugin install </dev/null; then
+    error "Could not install the agent plugin. If the JAR does not recognise 'agent-plugin', use a newer $tool_name release."
+    exit 1
+  fi
+  cat <<EOF
+Next steps:
+  1. Restart Claude Code or Codex.
+  2. Open the repository you want to onboard.
+  3. Ask your agent: Use the specmatic-onboarding skill to add linting and contract tests to this repository.
+EOF
+fi
+<%_ } _%>

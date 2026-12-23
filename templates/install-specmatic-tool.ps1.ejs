@@ -6,6 +6,12 @@ param(
 	[Parameter()][Alias('v')]
     [string]$Version = "latest",
 
+	[Parameter()][Alias('jar-url')]
+    [string]$JarUrl,
+
+	[Parameter()][Alias('jar-file')]
+    [string]$JarFile,
+
 	[Alias('h','?','help')]
 	[switch]$ShowHelp,
 
@@ -17,12 +23,17 @@ function Write-Info { Write-Host "💡 [INFO] $args" -ForegroundColor Cyan }
 function Write-Warn { Write-Host "⚠️ [WARN] $args" -ForegroundColor Yellow }
 function Write-Error { Write-Host "❌ [ERROR] $args" -ForegroundColor Red }
 
+$jarUrlGiven = $PSBoundParameters.ContainsKey('JarUrl')
+$jarFileGiven = $PSBoundParameters.ContainsKey('JarFile')
+
 for ($i = 0; $i -lt $RemainingArgs.Count; $i++) {
 	switch ($RemainingArgs[$i]) {
 		'--help' { $ShowHelp = $true }
 		'--version' { $Version = $RemainingArgs[$i + 1] }
 		'--download-dir' { $DownloadDir = $RemainingArgs[$i + 1] }
 		'--downloadDir' { $DownloadDir = $RemainingArgs[$i + 1] }
+		'--jar-url' { $JarUrl = $RemainingArgs[$i + 1]; $jarUrlGiven = $true }
+		'--jar-file' { $JarFile = $RemainingArgs[$i + 1]; $jarFileGiven = $true }
 	}
 }
 
@@ -30,13 +41,42 @@ if ($ShowHelp) {
   Write-Host "Usage: install-specmatic-tool.ps1 [-downloadDir, --downloadDir, -download-dir, --download-dir, -o] <dir> [-version, --version, -v] <version>"
   Write-Host "  [-downloadDir, --downloadDir, -download-dir, --download-dir, -o] : Directory where the JAR will be saved (default: $DownloadDir)"
   Write-Host "  [-version, --version, -v]           				   : Version of the tool to install (default: $Version)"
+  Write-Host "  [-jar-url, --jar-url] <url>   : Download the JAR from this URL instead, such as an internal repository"
+  Write-Host "  [-jar-file, --jar-file] <path>: Use a JAR already on this machine instead of downloading one"
   exit 0
+}
+
+if ($jarUrlGiven -and $jarFileGiven) {
+    Write-Error "Use either --jar-url or --jar-file, not both."
+    exit 1
+}
+
+if ($jarUrlGiven -or $jarFileGiven) {
+    if (-not "$JarUrl$JarFile") {
+        Write-Error "--jar-url and --jar-file need a value."
+        exit 1
+    }
+    if ($Version -ne "latest") {
+        Write-Error "--version cannot be combined with --jar-url or --jar-file."
+        exit 1
+    }
+}
+
+if ($JarFile -and -not (Test-Path -LiteralPath $JarFile -PathType Leaf)) {
+    Write-Error "JAR not found: $JarFile"
+    exit 1
 }
 
 $toolVersion = if ($Version -ne "latest") { $Version } else { "<%= toolVersion %>" }
 $downloadTarget = "<%= downloadTarget %>"
 $downloadUrls = @(<% downloadUrls.forEach((url, index) => { %><%= index ? ', ' : '' %>"<%= url %>"<% }); %>)
 $toolName = "<%= toolName %>"
+$installed = "$toolName $toolVersion"
+
+if ($JarUrl) {
+    $downloadUrls = @($JarUrl)
+    $installed = "$toolName from $JarUrl"
+}
 
 if (-not $downloadUrls -or $downloadUrls.Count -eq 0) {
     Write-Error "Download URLs list is empty or not defined. Exiting."
@@ -57,12 +97,27 @@ if (-not (Test-Path -Path $DownloadDir)) {
 }
 
 $jarPath = Join-Path $DownloadDir "$downloadTarget.jar"
-if (Test-Path -Path $jarPath) {
+$downloadSuccess = $false
+if ($JarFile) {
+    $sourceJar = (Resolve-Path -LiteralPath $JarFile).ProviderPath
+    Write-Info "Copying $toolName from $sourceJar"
+    $installedJar = if (Test-Path -Path $jarPath) { (Resolve-Path -Path $jarPath).ProviderPath }
+    if ($sourceJar -ne $installedJar) {
+        try {
+            Copy-Item -LiteralPath $sourceJar -Destination $jarPath -Force -ErrorAction Stop
+        } catch {
+            Write-Error "Could not copy $sourceJar"
+            exit 1
+        }
+    }
+    $installed = "$toolName from $sourceJar"
+    $downloadUrls = @()
+    $downloadSuccess = $true
+} elseif (Test-Path -Path $jarPath) {
     Remove-Item -Path $jarPath -Force
     Write-Info "Removed existing $downloadTarget.jar"
 }
 
-$downloadSuccess = $false
 foreach ($originalUrl  in $downloadUrls) {
     $url = $originalUrl.Replace('{tool_version}', $toolVersion)
     Write-Info "Attempting to download $toolName from $url..."
@@ -104,7 +159,7 @@ $sanitizedToolName = $toolName -replace '\s', ''
 $funcDef = "function $sanitizedToolName { java -Djava.awt.headless=true -jar `"$jarPath`" `$args }"
 Write-Host @"
 ==================================================================
-👍 $toolName $toolVersion installed successfully!
+👍 $installed installed successfully!
 
 📁 Directory: $DownloadDir
 📦 JAR file: $jarPath
