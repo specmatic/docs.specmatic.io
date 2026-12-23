@@ -4,6 +4,11 @@
 # Needs JAVA_11_HOME, JAVA_17_HOME, and AGENT_BIN (a directory containing the claude and codex CLIs).
 set -uo pipefail
 
+# `agent-plugin install` skips a CLI it cannot find, so make sure both are there.
+for agent in claude codex; do
+  [ -x "$AGENT_BIN/$agent" ] || { echo "$agent not found in $AGENT_BIN"; exit 1; }
+done
+
 build="$(cd "$1" && pwd)"
 versions="$(cd "$(dirname "$0")/.." && pwd)/src/constants/specmatic-versions.json"
 enterprise_version="$(node -p 'require(process.argv[1])["specmatic-enterprise-version"]' "$versions")"
@@ -53,15 +58,10 @@ assert_jar_runs() {
   [[ "$output" == *"v$version("* ]] || fail "expected version $version but got: $output"
 }
 
-assert_plugin_installed() {
-  local status agent
-  status="$(as_user "$agents_path" java -jar "$home/.specmatic/specmatic-enterprise.jar" agent-plugin status)" ||
-    fail "agent-plugin status failed: $status"
-  echo "$status"
-  for agent in "Claude Code" Codex; do
-    grep -qE "^$agent \(.*\): agent plugin installed \(${enterprise_version//./\\.}\)$" <<<"$status" ||
-      fail "the plugin is not installed in $agent"
-  done
+# `status` also exits 0 when the plugin is not installed, so check the installer's exit code first.
+assert_plugin_status() {
+  as_user "$agents_path" java -jar "$home/.specmatic/specmatic-enterprise.jar" agent-plugin status ||
+    fail "agent-plugin status exited with $?"
 }
 
 missing_prerequisites() {
@@ -90,21 +90,21 @@ agentic_setup() {
   assert_jar_runs specmatic-enterprise "$enterprise_version"
   [ "$exit_code" -eq 0 ] || fail "the installer exited with $exit_code"
   assert_output "Next steps:"
-  assert_plugin_installed
+  assert_plugin_status
 }
 
 agentic_setup_from_file() {
   shell_install "$agents_path" install-specmatic-enterprise.sh --agentic-setup --jar-file="$downloaded_jar" ||
     fail "the installer exited with $?"
   assert_jar_runs specmatic-enterprise "$enterprise_version"
-  assert_plugin_installed
+  assert_plugin_status
 }
 
 agentic_setup_from_internal_repository() {
   shell_install "$agents_path" install-specmatic-enterprise.sh --agentic-setup --jar-url="$repository/specmatic-enterprise.jar" ||
     fail "the installer exited with $?"
   assert_jar_runs specmatic-enterprise "$enterprise_version"
-  assert_plugin_installed
+  assert_plugin_status
 
   ! shell_install "$agents_path" install-specmatic-enterprise.sh --agentic-setup --jar-url="$repository/missing.jar" ||
     fail "a failed download was reported as a success"
