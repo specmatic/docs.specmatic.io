@@ -35,7 +35,7 @@ if ($ShowHelp) {
 
 $toolVersion = if ($Version -ne "latest") { $Version } else { "<%= toolVersion %>" }
 $downloadTarget = "<%= downloadTarget %>"
-$downloadUrls = @(<% downloadUrls.forEach((url) => { %>"<%= url %>" <% }); %>)
+$downloadUrls = @(<% downloadUrls.forEach((url, index) => { %><%= index ? ', ' : '' %>"<%= url %>"<% }); %>)
 $toolName = "<%= toolName %>"
 
 if (-not $downloadUrls -or $downloadUrls.Count -eq 0) {
