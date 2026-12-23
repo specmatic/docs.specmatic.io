@@ -113,24 +113,24 @@ if ($JarFile) {
     $installed = "$toolName from $sourceJar"
     $downloadUrls = @()
     $downloadSuccess = $true
-} elseif (Test-Path -Path $jarPath) {
-    Remove-Item -Path $jarPath -Force
-    Write-Info "Removed existing $downloadTarget.jar"
 }
+
+# Keep any installed JAR until its replacement has fully downloaded.
+$partialJar = "$jarPath.partial"
 
 foreach ($originalUrl  in $downloadUrls) {
     $url = $originalUrl.Replace('{tool_version}', $toolVersion)
     Write-Info "Attempting to download $toolName from $url..."
     try {
-        Invoke-WebRequest -Uri $url -OutFile $jarPath -UseBasicParsing
-        if (Test-Path $jarPath) {
-            Write-Info "Downloaded $toolName to $jarPath"
-            $downloadSuccess = $true
-            break
-        }
+        Invoke-WebRequest -Uri $url -OutFile $partialJar -UseBasicParsing
+        Move-Item -Path $partialJar -Destination $jarPath -Force -ErrorAction Stop
+        Write-Info "Downloaded $toolName to $jarPath"
+        $downloadSuccess = $true
+        break
     }
     catch {
         Write-Warn "Failed to download from $url"
+        Remove-Item -Path $partialJar -Force -ErrorAction SilentlyContinue
     }
 }
 

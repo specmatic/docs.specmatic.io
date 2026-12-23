@@ -168,15 +168,18 @@ if [ -n "$jar_file" ]; then
   download_success=1
 fi
 
+# Keep any installed JAR until its replacement has fully downloaded.
+partial_jar="$JAR_PATH_ACTUAL.partial"
 for original_url in "${download_urls[@]}"; do
   url="${original_url//\{tool_version\}/$tool_version}"
   info "Attempting to download $tool_name from $url"
-  if "$DOWNLOADER" "${DOWNLOADER_ARGS[@]}" "$JAR_PATH_ACTUAL" "$url"; then
+  if "$DOWNLOADER" "${DOWNLOADER_ARGS[@]}" "$partial_jar" "$url" && mv -f "$partial_jar" "$JAR_PATH_ACTUAL"; then
     info "Downloaded $tool_name to $JAR_PATH"
     download_success=1
     break
   else
     warn "Failed to download from $url"
+    rm -f "$partial_jar"
   fi
 done
 
