@@ -1,12 +1,12 @@
 ---
 title: invalid-parameter-shape
 sidebar_position: 3
-description: Require item schemas for array parameters.
+description: Require valid parameter names, schemas, and array item schemas.
 ---
 
 # `invalid-parameter-shape`
 
-Requires every array parameter schema to define `items`.
+Requires every parameter to define a non-blank `name`, a `schema` (when `content` is absent), and `items` on array parameter schemas.
 
 | Attribute | Value |
 |---|---|
@@ -17,7 +17,13 @@ Requires every array parameter schema to define `items`.
 
 ## Intent
 
-Without an item schema, consumers cannot know the array element shape and Specmatic must fall back to an empty schema.
+Without a parameter name, schema, or array item schema, consumers cannot know the parameter contract and Specmatic must ignore the parameter or fall back to an empty schema.
+
+## Flags
+
+- A parameter with a missing or blank `name`.
+- A parameter missing both `schema` and `content`.
+- An array parameter schema missing `items`.
 
 ## See it fail
 

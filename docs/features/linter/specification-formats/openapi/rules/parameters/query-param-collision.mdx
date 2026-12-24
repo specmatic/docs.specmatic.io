@@ -1,12 +1,12 @@
 ---
 title: query-param-collision
 sidebar_position: 15
-description: Prevent exploded-object properties from colliding with scalar query parameters.
+description: Prevent query parameters that serialize to the same wire key from colliding.
 ---
 
 # `query-param-collision`
 
-Forbids a scalar query parameter from sharing a name with a property exposed by a form-exploded object query parameter in the same operation.
+Prevents query parameters—and form-exploded object properties—from colliding on the same serialized wire key with conflicting schemas in the same operation.
 
 | Attribute | Value |
 |---|---|
@@ -14,6 +14,17 @@ Forbids a scalar query parameter from sharing a name with a property exposed by 
 | Maturity | Platinum |
 | Lenient–Strict | Warning |
 | Recommended–Complete | Error |
+
+## Flags
+
+- A scalar query parameter sharing a wire key with a property exposed by an unwrapped/flat form-exploded object query parameter (including referenced object schemas).
+- Same-name query parameters or properties across two form-exploded object query parameters with conflicting canonical schemas (descriptive metadata such as `description`, `title`, and `x-*` extensions at schema nodes, and JSON key order, are ignored).
+- Unwrapped nested object query parameters retain their own parameter name as a wire key in addition to their root properties.
+
+## Does not flag
+
+- Wrapped nested object query parameters (for example, `filter[owner][name]=alice`) do not collide with a separate scalar query parameter named after a root property such as `owner`.
+- Equivalent colliding schemas that differ only in field order or descriptive metadata.
 
 ## See it fail
 
