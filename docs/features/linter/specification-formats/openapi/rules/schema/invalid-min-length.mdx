@@ -1,12 +1,12 @@
 ---
 title: invalid-min-length
 sidebar_position: 14
-description: Reject negative minimum string lengths.
+description: Reject invalid minimum lengths on string, integer, and number schemas.
 ---
 
 # `invalid-min-length`
 
-Rejects a numeric `minLength` below zero on a string schema.
+Rejects a numeric `minLength` below zero on a string schema, or below one on an integer or number schema.
 
 | Attribute | Value |
 |---|---|
@@ -19,11 +19,14 @@ Rejects a numeric `minLength` below zero on a string schema.
 
 ## Intent
 
-String length cannot be negative. A negative constraint is contradictory and cannot describe valid data.
+String length cannot be negative, and integer or number length constraints must be at least one digit. Values below these bounds are contradictory and cannot describe valid data.
 
 ## Flags
 
-String schemas—including multi-type schemas containing `string`—with numeric `minLength < 0`. Missing, nonnumeric, and non-string cases are left to structural validation.
+- String schemas—including multi-type schemas containing `string`—with numeric `minLength < 0`.
+- Integer or number schemas—including multi-type schemas containing `integer` or `number`—with numeric `minLength < 1`.
+
+Missing, nonnumeric, and other schema types are left to structural validation.
 
 ## See it fail
 

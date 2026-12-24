@@ -1,12 +1,12 @@
 ---
 title: invalid-max-length
 sidebar_position: 15
-description: Ensure maximum string length is not smaller than minimum length.
+description: Ensure maximum length is valid and not smaller than minimum length.
 ---
 
 # `invalid-max-length`
 
-Rejects schemas whose numeric `maxLength` is smaller than numeric `minLength`.
+Rejects schemas whose numeric `maxLength` is smaller than numeric `minLength`, or below the minimum allowed length for the schema type when `minLength` is omitted.
 
 | Attribute | Value |
 |---|---|
@@ -19,11 +19,14 @@ Rejects schemas whose numeric `maxLength` is smaller than numeric `minLength`.
 
 ## Intent
 
-A maximum below the minimum creates an empty valid range: no string can satisfy both constraints.
+A maximum below the minimum—or below the minimum valid length for the schema type—creates an empty valid range: no value can satisfy the constraint.
 
 ## Flags
 
-A schema containing numeric `minLength` and `maxLength` where `maxLength < minLength`. The rule does not require either constraint and ignores nonnumeric values.
+- A schema containing numeric `minLength` and `maxLength` where `maxLength < minLength`.
+- When `minLength` is omitted, a `string` schema with numeric `maxLength < 0`, or an `integer`/`number` schema with numeric `maxLength < 1`.
+
+The rule does not require either constraint and ignores nonnumeric values.
 
 ## See it fail
 
