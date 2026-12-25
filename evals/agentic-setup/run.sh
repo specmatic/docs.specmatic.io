@@ -29,6 +29,9 @@ die() { echo "$*" >&2; exit 2; }
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(cd "$here/../.." && pwd)"
 user="specmatic-eval-$agent"
+# TODO: Stop using a local JAR once the docs point to a published Enterprise release that has `agent-plugin`.
+# Remove `jar` and `jar_folder`, answer "Use the default." below, and change the JAR check in score.sh,
+# which compares the installed JAR with the local one.
 # shellcheck disable=SC2012
 jar="${SPECMATIC_JAR:-$(ls -t "$repo"/../enterprise/executable/build/libs/executable-*-all-obfuscated.jar | head -n 1)}"
 [ -r "$jar" ] || die "Build the Enterprise JAR or set SPECMATIC_JAR."
@@ -49,6 +52,8 @@ trap cleanup EXIT
 cp -c "$jar" "$jar_folder/specmatic-enterprise.jar"
 chmod 644 "$jar_folder/specmatic-enterprise.jar"
 # This branch's installer. The published one has no --agentic-setup yet.
+# TODO: Stop generating the installer once https://github.com/specmatic/docs.specmatic.io/pull/303 is published.
+# Remove `site`, and send agents.md below without replacing the installer URL.
 (cd "$repo" && node -p '
   require("ejs").render(require("fs").readFileSync("templates/install-specmatic-tool.sh.ejs", "utf8"), {
     toolVersion: require("./src/constants/specmatic-versions.json")["specmatic-enterprise-version"],
