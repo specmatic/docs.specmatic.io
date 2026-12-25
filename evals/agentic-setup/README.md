@@ -57,7 +57,7 @@ Each run writes to `results/<time>-<agent>-<model>/`, which Git ignores.
 | The agent installed its CLI for the user | `evidence/cli-location.txt` | a path in the eval user's home folder |
 | The JAR was installed | `evidence/jar-sha256.txt` | two identical hashes |
 | The plugin is registered with the agent | `evidence/plugins.json` | `specmatic@specmatic` |
-| The agent showed the next steps | `replies.md` | "Add linting and contract tests to this repository" |
+| The agent showed the next steps | `replies.md` | "Add linting and contract tests to my project using Specmatic and set it up in CI." |
 
 The scores are in `score.txt`. These files aren't scored, but help to explain a result:
 

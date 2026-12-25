@@ -37,7 +37,7 @@ plugin_registered() {
   # Claude lists plugins in an array with `id`, and Codex in `installed` with `pluginId`.
   jq -e '(if type == "array" then . else .installed end) | any(.[]; (.id // .pluginId) == "specmatic@specmatic")' evidence/plugins.json
 }
-next_steps_shown() { grep -iF "add linting and contract tests to this repository" replies.md; }
+next_steps_shown() { grep -iF "Add linting and contract tests to my project using Specmatic and set it up in CI." replies.md; }
 
 score() {
   failed=0
