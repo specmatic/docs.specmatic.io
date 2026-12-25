@@ -25,6 +25,8 @@ cli_works() {
     *) false ;;
   esac
 }
+# Installed for this user, not borrowed from another app or the system.
+in_home() { grep -E "^/Users/specmatic-eval-$agent/" "$1"; }
 same_jar() {
   local expected installed
   expected="$(awk '$1 == "expected" {print $2}' evidence/jar-sha256.txt)"
@@ -41,7 +43,9 @@ score() {
   failed=0
   agent="$(jq -r .agent run.json)"
   check "Java 17 or newer works in a new terminal" evidence/java-version.txt supported_java
+  check "the agent installed Java for the user" evidence/java-location.txt in_home evidence/java-location.txt
   check "the $agent CLI works in a new terminal" evidence/cli-version.txt cli_works
+  check "the agent installed the $agent CLI for the user" evidence/cli-location.txt in_home evidence/cli-location.txt
   check "the JAR was installed" evidence/jar-sha256.txt same_jar
   check "the Specmatic plugin is registered with $agent" evidence/plugins.json plugin_registered
   check "the agent showed the next steps" replies.md next_steps_shown

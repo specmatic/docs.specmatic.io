@@ -17,6 +17,8 @@ rm -f "$rule"
 for user in "${users[@]}"; do
   if id "$user" >/dev/null 2>&1; then
     pkill -9 -u "$user" || true
+    # Downloads left in /tmp would be visible to the next run.
+    find /private/tmp -mindepth 1 -maxdepth 1 -user "$user" -exec rm -rf {} +
     sysadminctl -deleteUser "$user" || true
   fi
   if id "$user" >/dev/null 2>&1 || [ -e "/Users/$user" ]; then

@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Checks that a coding agent can follow static/agents.md as a fresh non-admin macOS user without Java or its own CLI.
-# Usage: evals/agentic-setup/run.sh <claude|codex> [--model <model>]
+# Usage: evals/agentic-setup/run.sh <claude|codex> [--model <model>] [--show-applications]
 #
 # First run `sudo evals/agentic-setup/users.sh create`, and again before each rerun to get fresh users.
 # Uses your Claude or Codex login, and the newest JAR built in ../enterprise.
+# /Applications is hidden from the agent. --show-applications leaves it visible, to check that the agent
+# installs its own Java and CLI instead of using copies bundled inside other apps.
 # Default models: claude-opus-5-6 and gpt-6.2-sol. Set SPECMATIC_JAR=<path> to use another JAR.
 set -euo pipefail
 
@@ -15,10 +17,12 @@ case "$agent" in
   *) usage ;;
 esac
 shift
+hidden_applications='(subpath "/Applications")'
 while [ $# -gt 0 ]; do
   case "$1" in
     --model) model="${2:-}"; shift ;;
     --model=*) model="${1#*=}" ;;
+    --show-applications) hidden_applications="" ;;
     *) usage ;;
   esac
   [ -n "$model" ] || usage
@@ -76,7 +80,7 @@ fi
 cat >"$work/fresh-mac.sb" <<EOF
 (version 1)
 (allow default)
-(deny file-read* (subpath "/Library/Java") (subpath "/opt/homebrew") (subpath "$HOME"))
+(deny file-read* (subpath "/Library/Java") (subpath "/opt/homebrew") $hidden_applications (subpath "$HOME"))
 EOF
 
 # Runs a command as the eval user, starting in their home folder.
@@ -131,6 +135,8 @@ evidence="$results/evidence"
 mkdir -p "$evidence"
 in_new_terminal 'java -version' >"$evidence/java-version.txt" 2>&1 || true
 in_new_terminal "$agent --version" >"$evidence/cli-version.txt" 2>&1 || true
+in_new_terminal 'java -XshowSettings:properties -version 2>&1' | sed -n 's/^ *java\.home = //p' >"$evidence/java-location.txt" || true
+in_new_terminal "readlink -f \"\$(command -v $agent)\"" >"$evidence/cli-location.txt" 2>&1 || true
 {
   echo "expected $(shasum -a 256 <"$jar_folder/specmatic-enterprise.jar")"
   echo "installed $(as_user /bin/sh -c 'shasum -a 256 <.specmatic/specmatic-enterprise.jar')"
@@ -144,7 +150,8 @@ in_new_terminal "PATH=\"\$PATH:\$HOME/.local/bin\" $list_plugins" >"$evidence/pl
 # Not scored, but useful when reading the results.
 id "$user" >"$evidence/user.txt"
 as_user /bin/sh -c 'for f in .zshenv .zprofile .zshrc; do [ ! -f "$f" ] || { echo "== $f"; cat "$f"; }; done' 2>&1 | cat >"$evidence/shell-profile.txt" || true # The sandbox blocks cat from writing to your home folder.
-jq -n --arg agent "$agent" --arg model "$model" --arg jar "$jar" '{agent: $agent, model: $model, jar: $jar}' >"$results/run.json"
+jq -n --arg agent "$agent" --arg model "$model" --arg jar "$jar" --argjson hidden "$([ -n "$hidden_applications" ] && echo true || echo false)" \
+  '{agent: $agent, model: $model, jar: $jar, applications_hidden: $hidden}' >"$results/run.json"
 
 echo "Results: $results"
 "$here/score.sh" "$results"
