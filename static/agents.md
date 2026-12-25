@@ -9,6 +9,7 @@ For coding agents. Supports macOS and Linux.
 2. Resolve missing prerequisites automatically without asking for confirmation.
    - Check the OS, architecture, shell, existing installations, version managers and package managers. Reuse a compatible installation first. For example, if an older Java is active, select an installed Java 17+ for the setup session.
    - Install only what is missing. Follow the user's existing setup, such as SDKMAN! for Java, Homebrew on macOS or the distribution's package manager on Linux. Prefer user-local installs. If no suitable manager is available, use the vendor's official installer for the platform.
+   - Make sure Java and the CLI also work in a new terminal. If needed, add their folders to the user's shell profile, and tell the user what you changed.
    - Recheck Java and every required CLI in the shell that will run the installer. Tell the user what you installed and the verified versions. If setup is still blocked after trying available alternatives, explain the blocker and ask only for the action needed to proceed.
 3. Ask the user where to get the Specmatic Enterprise JAR if they haven't already specified a source:
    - repo.specmatic.io (default)
