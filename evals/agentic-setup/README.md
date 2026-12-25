@@ -12,7 +12,7 @@ You need:
 
 - an admin account on the Mac, to create the users
 - `npm ci` in this repository, and `jq`
-- Claude Code and Codex installed and signed in, because runs use your accounts
+- Claude Code (native standalone executable or macOS app bundle) and Codex installed and signed in, because runs use your accounts
 - an Enterprise JAR that has the `agent-plugin` command, built in `../enterprise` next to this repository, or `SPECMATIC_JAR=<path>`
 
 Run these from the repository root:

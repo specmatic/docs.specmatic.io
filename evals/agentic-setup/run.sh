@@ -71,9 +71,12 @@ binary="$(readlink -f "$(command -v "$agent")")"
 if [[ "$binary" == *.app/Contents/MacOS/* ]]; then
   cp -cR "${binary%%.app/*}.app" "$work/Agent.app" # Its signature covers the whole bundle.
   driver="$work/Agent.app/${binary#*.app/}"
-else
+elif [ "$agent" = codex ]; then
   cp -cR "$(dirname "$binary")/.." "$work/agent" # Codex needs the files around its binary.
-  driver="$work/agent/bin/codex"
+  driver="$work/agent/$(basename "$(dirname "$binary")")/$(basename "$binary")"
+else
+  driver="$work/claude"
+  cp -c "$binary" "$driver"
 fi
 
 # Hide this Mac's shared tools and your home folder, so that the user really starts without Java or a CLI.
