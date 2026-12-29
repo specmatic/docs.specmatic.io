@@ -1,0 +1,61 @@
+---
+title: method-not-allowed-no-disallowed-method
+sidebar_position: 54
+description: Warn when a 405 response is declared on a path that already defines every known HTTP method.
+---
+
+# `method-not-allowed-no-disallowed-method`
+
+Warns when an operation declares a `405` (Method Not Allowed) response on a path that already defines all known HTTP methods.
+
+| Attribute | Value |
+|---|---|
+| Category | Operations |
+| Maturity | Platinum |
+| OpenAPI | OpenAPI 3.0, 3.1, 3.2 |
+| Starter | Off |
+| Lenient–Strict | Warning |
+| Complete | Error |
+
+## Intent
+
+When `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS`, and `TRACE` are all declared on the same path, there is no undeclared HTTP method left to trigger a `405` response during contract testing.
+
+## Flags
+
+Any operation declaring a `405` response on a path where all 8 known HTTP methods (`PATCH`, `POST`, `PUT`, `DELETE`, `GET`, `HEAD`, `OPTIONS`, `TRACE`) are defined.
+
+## See it fail
+
+```yaml
+paths:
+  /pets:
+    get:
+      responses:
+        "200": { description: ok }
+        "405": { description: method not allowed }
+    post: { responses: { "201": { description: created } } }
+    put: { responses: { "200": { description: ok } } }
+    patch: { responses: { "200": { description: ok } } }
+    delete: { responses: { "204": { description: no content } } }
+    head: { responses: { "200": { description: ok } } }
+    options: { responses: { "200": { description: ok } } }
+    trace: { responses: { "200": { description: ok } } }
+```
+
+## Fix it
+
+Remove the unreachable `405` response, or remove HTTP methods that the path does not actually support.
+
+## Configure
+
+```yaml
+profiles:
+  default:
+    rules:
+      extends: [recommended]
+      override:
+        method-not-allowed-no-disallowed-method: error
+```
+
+Nearby: `response-code-in-range`, `invalid-operation-status`.

@@ -1,0 +1,66 @@
+---
+title: unsupported-security-scheme
+sidebar_position: 22
+description: Flag OpenAPI security schemes that Specmatic cannot execute.
+---
+
+# `unsupported-security-scheme`
+
+Flags definitions in `components.securitySchemes` that use authentication types or locations not supported by Specmatic.
+
+| Attribute | Value |
+|---|---|
+| Category | Security |
+| Maturity | Platinum |
+| OpenAPI | OpenAPI 3.0, 3.1, 3.2 |
+| Starter | Off |
+| Lenient | Warning |
+| Recommended–Complete | Error |
+
+## Intent
+
+Specmatic supports `oauth2`, `openIdConnect`, `http` (`bearer` and `basic`), and `apiKey` (`header` and `query`). Other security schemes are ignored during lenient parsing, so catching them during linting prevents silent auth mismatches.
+
+## Flags
+
+Any security scheme definition (after resolving `$ref` aliases) outside:
+
+- `type: oauth2`
+- `type: openIdConnect`
+- `type: http` with `scheme: bearer` or `scheme: basic`
+- `type: apiKey` with `in: header` or `in: query`
+
+## See it fail
+
+```yaml
+components:
+  securitySchemes:
+    digestAuth:
+      type: http
+      scheme: digest
+```
+
+## Fix it
+
+Use one of the supported security schemes:
+
+```yaml
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+```
+
+## Configure
+
+```yaml
+profiles:
+  default:
+    rules:
+      extends: [recommended]
+      override:
+        unsupported-security-scheme: warn
+```
+
+Nearby: `security-scheme-missing`, `security-defined`, `no-http-basic`.

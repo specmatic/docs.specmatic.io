@@ -6,6 +6,31 @@ description: Specmatic Enterprise release notes.
 toc_max_heading_level: 2
 ---
 
+## 1.32.0 (2026-12-29)
+
+### Added
+
+- `specmatic agent-plugin install` installs or upgrades the Specmatic skills and MCP server for Claude Code and Codex. Use `specmatic agent-plugin status` to check which agents have the plugin and identify missing files. Use `specmatic agent-plugin uninstall` to remove the plugin from the agents while keeping the local files.
+- The onboarding skill helps you set up linting and contract tests locally and in CI using the CLI or Testcontainers. After the first test run, it helps you add examples for untested responses while staying within any trial limits.
+- Setup and cleanup fixtures can now call HTTPS services that require mutual TLS (mTLS).
+- In V3 configuration, you can now set separate client certificates for HTTPS fixtures in tests and mocks. Define certificates inline or reuse them from `components.certificates`. You can match a host and port, use `*` as a fallback, and specify keystore paths relative to the configuration file.
+- The OpenAPI linter now flags invalid `maxProperties` limits, malformed nested query parameter examples, unsupported query parameter formats and security schemes, and `405 Method Not Allowed` responses on paths where all supported HTTP methods are allowed.
+- Examples that expect `401 Unauthorized` can now omit credentials or supply empty or malformed credentials.
+
+### Fixed
+
+- When both the API specification and the request’s `Accept` header allow JSON and XML, a contract test generated for JSON no longer fails just because the server returns XML. Specmatic now validates the response and reports coverage using the format the server returned. Tests with an explicit response example still require a match.
+- Mocks now correctly register and serve partial stubs for `401 Unauthorized`, `405 Method Not Allowed`, and `415 Unsupported Media Type`, including one-time stubs.
+- CLI errors now show a concise message by default. Stack traces are available in verbose mode.
+
+### Changed
+
+- Specmatic now bundles `protoc` 3.23.4 for gRPC on Linux and macOS (Intel and ARM64) and Windows (x86-64). If you select a different version, Specmatic caches the download for future runs.
+
+### Security
+
+- Updated bundled libraries to address known vulnerabilities. The software bill of materials (SBOM) now includes the bundled Protocol Buffers compiler and optional Kafka serializers.
+
 ## 1.31.2 (2026-12-19)
 
 Includes Specmatic Core 2.58.2.

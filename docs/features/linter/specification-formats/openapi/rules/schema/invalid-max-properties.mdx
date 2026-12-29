@@ -1,0 +1,63 @@
+---
+title: invalid-max-properties
+sidebar_position: 51
+description: Ensure object maxProperties is non-negative and can accommodate minProperties and required properties.
+---
+
+# `invalid-max-properties`
+
+Finds object schemas whose `maxProperties` is negative or smaller than `minProperties` or the number of `required` properties.
+
+| Attribute | Value |
+|---|---|
+| Category | Schema |
+| Maturity | Platinum |
+| OpenAPI | OpenAPI 3.0, 3.1, 3.2 |
+| Starter | Off |
+| Lenient | Warning |
+| Recommended–Complete | Error |
+
+## Intent
+
+An object cannot have a negative number of properties, and its upper bound must be large enough to allow both `minProperties` and every `required` property.
+
+## Flags
+
+Object schemas (including schemas declaring `properties` or `required`) with numeric `maxProperties` where:
+
+- `maxProperties < 0`;
+- `minProperties > 0` and `minProperties > maxProperties`; or
+- the number of entries in `required` exceeds `maxProperties`.
+
+## See it fail
+
+```yaml
+Config:
+  type: object
+  minProperties: 3
+  maxProperties: 2
+```
+
+Diagnostic: `minProperties 3 requires at least 3 properties. No object can satisfy these constraints.`
+
+## Fix it
+
+```yaml
+Config:
+  type: object
+  minProperties: 2
+  maxProperties: 3
+```
+
+## Configure
+
+```yaml
+profiles:
+  default:
+    rules:
+      extends: [recommended]
+      override:
+        invalid-max-properties: warn
+```
+
+Nearby: `impossible-object-cardinality`, `additional-properties-false`.

@@ -1,0 +1,68 @@
+---
+title: unsupported-object-query-parameter-style
+sidebar_position: 22
+description: Warn when object query parameters do not use form style with explode true.
+---
+
+# `unsupported-object-query-parameter-style`
+
+Warns when an object query parameter uses a serialization style other than `form` (or the default) or sets `explode: false`.
+
+| Attribute | Value |
+|---|---|
+| Category | Parameters |
+| Maturity | Platinum |
+| OpenAPI | OpenAPI 3.0, 3.1, 3.2 |
+| Starter | Off |
+| Lenient–Strict | Warning |
+| Complete | Error |
+
+## Intent
+
+Specmatic currently supports object query parameters serialized with `style: form` and `explode: true` (including when either field is omitted and defaults to those values).
+
+## Flags
+
+Any query parameter whose resolved schema (including local and external `$ref` targets) has `type: object` and specifies:
+
+- `style` other than `form` (for example, `deepObject`, `spaceDelimited`, or `pipeDelimited`); or
+- `explode: false`.
+
+## See it fail
+
+```yaml
+- name: filter
+  in: query
+  style: deepObject
+  explode: true
+  schema:
+    type: object
+    properties:
+      status: { type: string }
+```
+
+## Fix it
+
+```yaml
+- name: filter
+  in: query
+  style: form
+  explode: true
+  schema:
+    type: object
+    properties:
+      status: { type: string }
+```
+
+## Configure
+
+```yaml
+profiles:
+  default:
+    rules:
+      extends: [recommended]
+      override:
+        unsupported-object-query-parameter-style: error
+```
+
+Nearby: `unsupported-nested-query-parameter-schema`, `required-query-object-conflict`.

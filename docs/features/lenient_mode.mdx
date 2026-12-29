@@ -1,0 +1,117 @@
+---
+title: Lenient Mode
+sidebar_position: 10
+description: Load and run OpenAPI specifications that have recoverable issues by logging warnings and applying safe fallbacks instead of aborting.
+---
+
+import {CommercialBadge} from "../../src/components/CommercialBadge";
+
+# Lenient Mode <CommercialBadge/>
+
+Lenient mode lets Specmatic keep running against real-world OpenAPI specifications that contain recoverable inconsistencies, instead of failing fast during specification parsing and conversion.
+
+By default, Specmatic validates OpenAPI specifications strictly and stops when it encounters contradictory constraints, missing definitions, unresolved references, or unsupported shapes. When lenient mode is enabled, Specmatic records each issue as a diagnostic warning with its source location and fallback action, applies a safe workaround, and continues running tests, mocks, or example validation.
+
+:::tip Pair Lenient Mode with Skeptic
+Lenient mode keeps pipelines unblocked while legacy or third-party specs are being fixed. To catch these same issues **proactively** before they reach contract tests or mocks, run [Skeptic](/features/linter) — every active lenient check has a matching built-in OpenAPI linter rule.
+:::
+
+## When to use it
+
+- Onboarding legacy or third-party OpenAPI specifications that cannot be fixed immediately.
+- Running contract tests or mocks while incrementally remediating spec quality findings with [Skeptic](/features/linter).
+- Inspecting all recoverable issues in a single run instead of fixing them one startup failure at a time.
+
+For strict specification governance in CI, keep lenient mode disabled (the default) and enforce rules with [Skeptic](/features/linter/ci-cd).
+
+## How to enable it
+
+### CLI flag
+
+Pass `--lenient` when running Specmatic commands such as `test` or `examples validate`:
+
+```bash
+specmatic test --lenient
+```
+
+### Configuration
+
+Configure `lenientMode` in your Specmatic configuration file for contract tests or mocks:
+
+```yaml
+version: 3
+systemUnderTest:
+  settings:
+    lenientMode: true
+dependencies:
+  settings:
+    lenientMode: true
+```
+
+*(In v1/v2 config formats, `test.lenientMode` and `stub.lenientMode` control the same behavior.)*
+
+---
+
+## What Lenient Mode recovers from
+
+During OpenAPI parsing and conversion, Specmatic ignores non-fatal parser messages and records structured diagnostics (`OASxxxx`) along with the fallback it applied.
+
+### Length, numeric, and object constraints
+
+| Code | Issue | Fallback in Lenient Mode | Skeptic Rule |
+|---|---|---|---|
+| `OAS0001` | `minLength` below `0` (`string`) or `1` (`integer`/`number`) | Clamps `minLength` up to the minimum allowed value (`0` or `1`). | [`invalid-min-length`](/features/linter/specification-formats/openapi/rules/schema/invalid-min-length) |
+| `OAS0002` | `maxLength` below `minLength` (or below `0`/`1` when `minLength` is omitted) | Ignores `maxLength`. | [`invalid-max-length`](/features/linter/specification-formats/openapi/rules/schema/invalid-max-length) |
+| `OAS0003` | `minLength` or `maxLength` exceeds 4 MB | Downsamples the limit to 4 MB and disables boundary testing for that bound. | [`length-exceeds-limit`](/features/linter/specification-formats/openapi/rules/schema/length-exceeds-limit) |
+| `OAS0004` | Regex `pattern` cannot generate values matching `minLength`/`maxLength` | Drops the incompatible `pattern` constraint. | [`pattern-length-incompatible`](/features/linter/specification-formats/openapi/rules/schema/pattern-length-incompatible) |
+| `OAS0005` | Numeric `maximum` (or `exclusiveMaximum`) is less than `minimum` (or `exclusiveMinimum`) | Raises the effective maximum above the effective minimum. | [`invalid-numeric-bounds`](/features/linter/specification-formats/openapi/rules/schema/invalid-numeric-bounds) |
+| `OAS0006` | `minProperties` is negative or exceeds declared properties when `additionalProperties: false` | Clamps `minProperties` to `0` or to the number of declared properties. | [`impossible-object-cardinality`](/features/linter/specification-formats/openapi/rules/schema/impossible-object-cardinality) |
+| `OAS0007` | `maxProperties` is negative or smaller than `minProperties` or required property count | Raises `maxProperties` to satisfy `minProperties` and required properties. | [`invalid-max-properties`](/features/linter/specification-formats/openapi/rules/schema/invalid-max-properties) |
+
+### Parameters and query serialization
+
+| Code | Issue | Fallback in Lenient Mode | Skeptic Rule |
+|---|---|---|---|
+| `OAS0010` | Parameter missing `name`, missing `schema`, or array parameter missing `items` | Ignores nameless parameters; accepts any value when `schema` or `items` is missing. | [`invalid-parameter-shape`](/features/linter/specification-formats/openapi/rules/parameters/invalid-parameter-shape) |
+| `OAS0011` | Path template segment has no matching path parameter definition | Synthesizes a required path parameter accepting any value. | [`path-parameters-defined`](/features/linter/specification-formats/openapi/rules/operations/path-parameters-defined) |
+| `OAS0012` | Required form-exploded object query parameter has no required properties | Emits a warning; leaves all properties optional. | [`required-query-object-conflict`](/features/linter/specification-formats/openapi/rules/parameters/required-query-object-conflict) |
+| `OAS0013` | Query parameters serializing to the same wire key have conflicting schemas | Uses the last declared query parameter as authoritative. | [`query-param-collision`](/features/linter/specification-formats/openapi/rules/parameters/query-param-collision) |
+| `OAS0014` | Nested query parameter example has invalid keys or incompatible serialization syntax | Logs the failure and falls back to default nested query syntax. | [`invalid-nested-query-parameter-example`](/features/linter/specification-formats/openapi/rules/parameters/invalid-nested-query-parameter-example) |
+| `OAS0015` | Composed (`allOf`/`oneOf`/`anyOf`) or incomplete nested query parameter schema | Marks the nested query schema as ambiguous and logs the issue. | [`unsupported-nested-query-parameter-schema`](/features/linter/specification-formats/openapi/rules/parameters/unsupported-nested-query-parameter-schema) |
+
+### Security, media types, and responses
+
+| Code | Issue | Fallback in Lenient Mode | Skeptic Rule |
+|---|---|---|---|
+| `OAS0021` | Security requirement references an undefined security scheme | Ignores the missing security scheme reference. | [`security-scheme-missing`](/features/linter/specification-formats/openapi/rules/security/security-scheme-missing) |
+| `OAS0030` | `Content-Type` header declared/overrides media type, or `Accept` conflicts with response media type | Logs a warning and uses the `Content-Type` header override when fixed. | [`accept-response-content-type-conflict`](/features/linter/specification-formats/openapi/rules/operations/accept-response-content-type-conflict), [`content-type-header-declared`](/features/linter/specification-formats/openapi/rules/operations/content-type-header-declared), [`content-type-header-overrides-media-type`](/features/linter/specification-formats/openapi/rules/operations/content-type-header-overrides-media-type) |
+| `OAS0031` | Response status code is neither an integer nor `"default"` | Treats the response as OpenAPI `"default"`. | [`invalid-operation-status`](/features/linter/specification-formats/openapi/rules/operations/invalid-operation-status) |
+| `OAS0033` | `405` response defined on a path where all known HTTP methods are already declared | Emits a warning that the `405` response may never occur. | [`method-not-allowed-no-disallowed-method`](/features/linter/specification-formats/openapi/rules/operations/method-not-allowed-no-disallowed-method) |
+
+### Schemas, references, discriminators, and unsupported features
+
+| Code | Issue | Fallback in Lenient Mode | Skeptic Rule |
+|---|---|---|---|
+| `OAS0041` | Unresolved `$ref` to a schema, parameter, header, response, request body, or discriminator mapping | Falls back to an empty/permissive definition or ignores the mapping. | [`no-unresolved-refs`](/features/linter/specification-formats/openapi/rules/metadata/no-unresolved-refs), [`discriminator-mapping-unresolved`](/features/linter/specification-formats/openapi/rules/schema/discriminator-mapping-unresolved) |
+| `OAS0042` | `$ref` has sibling properties (such as `type`) in OpenAPI 3.0 | Uses the referenced schema and ignores sibling properties. | [`ref-has-siblings`](/features/linter/specification-formats/openapi/rules/metadata/ref-has-siblings) |
+| `OAS0043` | Schema type is unclear or unrecognized | Accepts any value. | [`schema-unclear`](/features/linter/specification-formats/openapi/rules/schema/schema-unclear) |
+| `OAS0044` | `additionalProperties` declared on a non-object schema | Removes and ignores `additionalProperties`. | [`invalid-additional-properties-usage`](/features/linter/specification-formats/openapi/rules/schema/invalid-additional-properties-usage) |
+| `OAS0045` | Conflicting discriminator declarations or mapping values incompatible with schema | Keeps the selected parent/explicit discriminator declaration or declared property schema. | [`conflicting-discriminator-declarations`](/features/linter/specification-formats/openapi/rules/schema/conflicting-discriminator-declarations), [`discriminator-value-schema-conflict`](/features/linter/specification-formats/openapi/rules/schema/discriminator-value-schema-conflict) |
+| `OAS9999` | Unsupported security scheme type/location, or object query parameter not using `style: form` with `explode: true` | Ignores the unsupported scheme or object query parameter. | [`unsupported-security-scheme`](/features/linter/specification-formats/openapi/rules/security/unsupported-security-scheme), [`unsupported-object-query-parameter-style`](/features/linter/specification-formats/openapi/rules/parameters/unsupported-object-query-parameter-style) |
+
+### Additional untagged recoveries
+
+Lenient mode also recovers from several specification issues that do not carry an `OASxxxx` code:
+
+- **Invalid regex format** in `pattern` — drops the invalid regex (`invalid-regex-format`).
+- **Enum nullability & value mismatches** — coerces enum nullability, removes or coerces mismatched values, or falls back to a multi-type enum (`enum-nullability-coercion`, `enum-value-schema-mismatch`, `enum-no-matching-values`, `oas30-enum-null-coercion`).
+- **Missing discriminator property** on a mapped target schema — leaves the target schema without the discriminator constraint (`discriminator-property-missing`).
+- **Missing `schema` on media types or response headers, and missing `items` on array schemas** — substitutes a permissive default schema (`missing-schema-fallback`).
+- **Invalid external examples** — skips invalid examples during lenient test runs instead of aborting (see [External Examples](/features/external_examples)).
+
+---
+
+## Next steps
+
+- Run [Skeptic](/features/linter) to catch and fix these issues proactively during development and CI.
+- Explore the [Built-in Rule Reference](/features/linter/specification-formats/openapi/rules/) for examples and override options.

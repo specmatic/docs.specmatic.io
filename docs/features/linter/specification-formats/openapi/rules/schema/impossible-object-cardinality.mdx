@@ -1,12 +1,12 @@
 ---
 title: impossible-object-cardinality
 sidebar_position: 23
-description: Ensure a closed object declares enough properties to meet minProperties.
+description: Ensure object minProperties is non-negative and satisfiable by declared properties.
 ---
 
 # `impossible-object-cardinality`
 
-Finds closed object schemas that cannot meet their declared minimum property count.
+Finds object schemas with negative `minProperties` and closed object schemas that cannot meet their declared minimum property count.
 
 | Attribute | Value |
 |---|---|
@@ -19,15 +19,16 @@ Finds closed object schemas that cannot meet their declared minimum property cou
 
 ## Intent
 
-When extra properties are forbidden, `minProperties` cannot exceed the number of declared properties.
+An object cannot have a negative number of properties. When extra properties are forbidden, `minProperties` also cannot exceed the number of declared properties.
 
 ## Flags
 
-An object schema with `additionalProperties: false` where numeric `minProperties` is greater than the number of entries in `properties`.
+- Any object schema with numeric `minProperties < 0`, even when additional properties are allowed.
+- An object schema with `additionalProperties: false` where numeric `minProperties` is greater than the number of entries in `properties`.
 
 ## Does not flag
 
-Objects that permit extra properties, declare enough properties, or omit `minProperties`.
+Objects with non-negative `minProperties` that permit extra properties, declare enough properties, or omit `minProperties`.
 
 ## See it fail
 
@@ -70,4 +71,4 @@ profiles:
         impossible-object-cardinality: warn
 ```
 
-Nearby: `additional-properties-false`, `no-unconstrained-additional-properties`.
+Nearby: `invalid-max-properties`, `additional-properties-false`, `no-unconstrained-additional-properties`.
