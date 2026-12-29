@@ -1,0 +1,84 @@
+---
+title: invalid-nested-query-parameter-example
+sidebar_position: 20
+description: Validate serialized nested query parameter examples against schema and shared syntax.
+---
+
+# `invalid-nested-query-parameter-example`
+
+Validates serialized string examples on form-exploded object query parameters against the nested schema and a single shared serialization syntax.
+
+| Attribute | Value |
+|---|---|
+| Category | Parameters |
+| Maturity | Platinum |
+| OpenAPI | OpenAPI 3.0, 3.1, 3.2 |
+| Starter | Off |
+| Lenient | Warning |
+| Recommended–Complete | Error |
+
+## Intent
+
+Specmatic infers how nested object query parameters are serialized from their string examples. Malformed percent-encoding, unknown keys, or conflicting bracket/dot syntaxes across examples break request generation and validation.
+
+## Flags
+
+- Malformed percent-encoding in serialized query examples (for example, `%ZZ`).
+- Examples whose keys do not match the resolved nested object schema (including local and external `$ref` targets).
+- Named or inline examples that use conflicting serialization syntaxes (for example, `filter[owner][name]=alice` alongside `filter.owner.name=bob`).
+
+## Does not flag
+
+- Partial examples that remain valid under the shared established syntax (for example, `filter[owner][name]=alice` followed by `filter[status]=active`).
+- Structured object or array `examples` entries, which Specmatic handles separately from serialized query strings.
+
+## See it fail
+
+```yaml
+- name: filter
+  in: query
+  style: form
+  explode: true
+  example: "filter[unknown]=abc"
+  schema:
+    type: object
+    additionalProperties: false
+    properties:
+      owner:
+        type: object
+        additionalProperties: false
+        properties:
+          name: { type: string }
+```
+
+## Fix it
+
+```yaml
+- name: filter
+  in: query
+  style: form
+  explode: true
+  example: "filter[owner][name]=alice"
+  schema:
+    type: object
+    additionalProperties: false
+    properties:
+      owner:
+        type: object
+        additionalProperties: false
+        properties:
+          name: { type: string }
+```
+
+## Configure
+
+```yaml
+profiles:
+  default:
+    rules:
+      extends: [recommended]
+      override:
+        invalid-nested-query-parameter-example: warn
+```
+
+Nearby: `unsupported-nested-query-parameter-schema`, `unsupported-object-query-parameter-style`, `query-param-collision`.
