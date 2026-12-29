@@ -1,0 +1,41 @@
+name: Test installers
+
+# Pull requests only, so that a download outage cannot block a release or a docs deploy.
+on:
+  pull_request:
+    paths:
+      - templates/install-specmatic-tool.*
+      - plugins/textFilePlugin.js
+      - scripts/test-installers.sh
+      - .github/workflows/test-installers.yml
+
+jobs:
+  test:
+    name: Install for real
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            11
+            17
+      - name: Generate the installers
+        run: |
+          npm ci
+          npm run build
+      - name: Install Claude Code and Codex
+        run: npm install --prefix "$RUNNER_TEMP/agents" @anthropic-ai/claude-code @openai/codex
+      - name: Test the installers
+        run: |
+          JAVA_11_HOME="$JAVA_HOME_11_X64" JAVA_17_HOME="$JAVA_HOME_17_X64" \
+            AGENT_BIN="$RUNNER_TEMP/agents/node_modules/.bin" \
+            scripts/test-installers.sh build

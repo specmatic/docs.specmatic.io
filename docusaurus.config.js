@@ -27,6 +27,7 @@ const specmaticEnterprise = {
   toolName: "Specmatic Enterprise",
   siteUrl: "https://docs.specmatic.io",
   pageName: "install-specmatic-enterprise.sh",
+  agenticSetup: true,
   downloadUrls: [
     "https://repo.specmatic.io/releases/io/specmatic/enterprise/executable-all/{tool_version}/executable-all-{tool_version}.jar"
   ]
