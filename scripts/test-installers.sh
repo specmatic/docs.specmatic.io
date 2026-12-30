@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the generated installers for real: real downloads, Java, Claude Code, Codex and PowerShell.
 # Usage: test-installers.sh <build directory>
-# Needs JAVA_11_HOME, JAVA_17_HOME, and AGENT_BIN (a directory containing the claude and codex CLIs).
+# Needs Docker, JAVA_11_HOME, JAVA_17_HOME, and AGENT_BIN (a directory containing the claude and codex CLIs).
 set -uo pipefail
 
 # `agent-plugin install` skips a CLI it cannot find, so make sure both are there.
@@ -138,10 +138,29 @@ oss_powershell() {
   assert_jar_runs specmatic "$oss_version"
 }
 
+# Alpine has BusyBox wget, which lacks some GNU wget options. Also checks that the JAR runs on Alpine.
+alpine_shell() {
+  local script="$1" jar="$2" version="$3"
+  docker run --rm -i -v "$build:/build:ro" alpine:3 sh -s -- "$script" "$jar" <<'EOF' 2>&1 | tee "$home/output"
+set -e
+apk add --quiet --no-cache bash openjdk17-jre-headless
+wget --help 2>&1 | grep -q BusyBox || { echo "expected BusyBox wget"; exit 1; }
+bash -s <"/build/$1"
+if bash -s -- --version=0.0.0 <"/build/$1"; then echo "a failed download was reported as a success"; exit 1; fi
+java -jar "$HOME/.specmatic/$2.jar" --version
+EOF
+  [ "${PIPESTATUS[0]}" -eq 0 ] || fail "$script does not work on Alpine"
+  assert_output "v$version("
+}
+
+enterprise_alpine() { alpine_shell install-specmatic-enterprise.sh specmatic-enterprise "$enterprise_version"; }
+
+oss_alpine() { alpine_shell install-specmatic.sh specmatic "$oss_version"; }
+
 results=()
 failed=0
 for scenario in missing_prerequisites agentic_setup agentic_setup_from_file agentic_setup_from_internal_repository \
-  enterprise_powershell oss_shell oss_powershell; do
+  enterprise_powershell enterprise_alpine oss_shell oss_powershell oss_alpine; do
   home="$work/home"
   mkdir "$home"
   echo "::group::$scenario"
