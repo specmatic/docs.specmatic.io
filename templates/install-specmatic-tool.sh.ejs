@@ -161,17 +161,13 @@ fi
 
 info "Download directory: $DOWNLOAD_DIR"
 
-if command -v wget >/dev/null 2>&1; then
-  DOWNLOADER="wget"
-  if wget --help 2>&1 | grep -q -- --show-progress; then
-    DOWNLOADER_ARGS=( --show-progress -qO )
-  else
-    # BusyBox wget, as on Alpine, has no --show-progress and shows progress by default.
-    DOWNLOADER_ARGS=( -O )
-  fi
-elif command -v curl >/dev/null 2>&1; then
+if command -v curl >/dev/null 2>&1; then
   DOWNLOADER="curl"
   DOWNLOADER_ARGS=( --progress-bar -fLo )
+elif command -v wget >/dev/null 2>&1; then
+  DOWNLOADER="wget"
+  # Only options that BusyBox wget has too, as on Alpine. Both show progress by default.
+  DOWNLOADER_ARGS=( -O )
 elif [ -n "$jar_file" ]; then
   DOWNLOADER="none"
 else

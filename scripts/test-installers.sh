@@ -38,7 +38,7 @@ as_user() { local path="$1"; shift; env -i HOME="$home" SHELL=/bin/bash PATH="$p
 # Like the documented `curl ... | bash -s -- <options>`.
 shell_install() {
   local path="$1" script="$2"; shift 2
-  as_user "$path" bash -s -- "$@" <"$build/$script" 2>&1 | grep -vE '^ *[0-9]+K [ .]+' | tee "$home/output" # hide wget's progress
+  as_user "$path" bash -s -- "$@" <"$build/$script" 2>&1 | tee "$home/output"
   return "${PIPESTATUS[0]}"
 }
 
@@ -138,29 +138,41 @@ oss_powershell() {
   assert_jar_runs specmatic "$oss_version"
 }
 
-# Alpine has BusyBox wget, which lacks some GNU wget options. Also checks that the JAR runs on Alpine.
-alpine_shell() {
-  local script="$1" jar="$2" version="$3"
-  docker run --rm -i -v "$build:/build:ro" alpine:3 sh -s -- "$script" "$jar" <<'EOF' 2>&1 | tee "$home/output"
+# Installs on Alpine using the given downloader, then checks that the JAR runs there.
+alpine_install() {
+  local downloader="$1" script="$2" jar="$3" version="$4"
+  docker run --rm -i -v "$build:/build:ro" alpine:3 sh -s -- "$downloader" "$script" "$jar" <<'EOF' 2>&1 | tee "$home/output"
 set -e
 apk add --quiet --no-cache bash openjdk17-jre-headless
-wget --help 2>&1 | grep -q BusyBox || { echo "expected BusyBox wget"; exit 1; }
-bash -s <"/build/$1"
-if bash -s -- --version=0.0.0 <"/build/$1"; then echo "a failed download was reported as a success"; exit 1; fi
-java -jar "$HOME/.specmatic/$2.jar" --version
+# Alpine includes BusyBox wget, but not curl.
+if [ "$1" = curl ]; then
+  apk add --quiet --no-cache curl
+elif command -v curl; then
+  echo "curl is installed, so wget would not be tested"
+  exit 1
+fi
+bash -s <"/build/$2"
+if bash -s -- --version=0.0.0 <"/build/$2"; then echo "a failed download was reported as a success"; exit 1; fi
+java -jar "$HOME/.specmatic/$3.jar" --version
 EOF
-  [ "${PIPESTATUS[0]}" -eq 0 ] || fail "$script does not work on Alpine"
+  [ "${PIPESTATUS[0]}" -eq 0 ] || fail "$script does not work on Alpine with $downloader"
+  assert_output "Using downloader: $downloader"
   assert_output "v$version("
 }
 
-enterprise_alpine() { alpine_shell install-specmatic-enterprise.sh specmatic-enterprise "$enterprise_version"; }
+enterprise_alpine_curl() { alpine_install curl install-specmatic-enterprise.sh specmatic-enterprise "$enterprise_version"; }
 
-oss_alpine() { alpine_shell install-specmatic.sh specmatic "$oss_version"; }
+enterprise_alpine_wget() { alpine_install wget install-specmatic-enterprise.sh specmatic-enterprise "$enterprise_version"; }
+
+oss_alpine_curl() { alpine_install curl install-specmatic.sh specmatic "$oss_version"; }
+
+oss_alpine_wget() { alpine_install wget install-specmatic.sh specmatic "$oss_version"; }
 
 results=()
 failed=0
 for scenario in missing_prerequisites agentic_setup agentic_setup_from_file agentic_setup_from_internal_repository \
-  enterprise_powershell enterprise_alpine oss_shell oss_powershell oss_alpine; do
+  enterprise_powershell enterprise_alpine_curl enterprise_alpine_wget \
+  oss_shell oss_powershell oss_alpine_curl oss_alpine_wget; do
   home="$work/home"
   mkdir "$home"
   echo "::group::$scenario"
