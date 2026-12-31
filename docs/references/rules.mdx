@@ -1,0 +1,94 @@
+---
+title: Rules
+description: Reference catalog of Specmatic validation rules (R), OpenAPI parsing rules (OAS), and test execution/skip codes (T).
+---
+
+# Rules
+
+Specmatic assigns a stable rule ID to every validation error, OpenAPI parsing diagnostic, and test execution or skip reason. Use these IDs to quickly identify what happened in CLI output, reports, and Insights.
+
+- **`R` (Runtime & Contract Validation Rules):** Reported when an actual request, response, or payload violates the API contract (for example, wrong HTTP status, type mismatch, missing required field, or discriminator failure).
+- **`OAS` (OpenAPI Specification & Parsing Rules):** Reported while loading and converting an OpenAPI specification—including recoverable issues handled by [Lenient Mode](/features/lenient_mode).
+- **`T` (Test Execution & Skip Reason Codes):** Reported during contract test runs to explain why an operation was skipped or how a test case was executed (using an example, generation, or mutation).
+
+:::tip
+Click any **Rule ID** below to open its full explanation, examples, and resolution steps in a new tab.
+:::
+
+---
+
+## R Rules — Runtime & Contract Validation
+
+`R` rules are emitted when validating HTTP requests, responses, security requirements, payloads, and composed schemas against a specification.
+
+| Rule ID | Title | Severity | Summary |
+|---|---|---|---|
+| <a href="/references/rules/details#r0001" target="_blank" rel="noopener noreferrer"><code>R0001</code></a> | HTTP method mismatch | Error | The HTTP method does not match the method defined in the specification. |
+| <a href="/references/rules/details#r0002" target="_blank" rel="noopener noreferrer"><code>R0002</code></a> | HTTP status mismatch | Error | The HTTP status code does not match the expected status code defined in the specification. |
+| <a href="/references/rules/details#r0007" target="_blank" rel="noopener noreferrer"><code>R0007</code></a> | No matching security scheme | Error | The request does not satisfy the requirements of any defined security scheme. |
+| <a href="/references/rules/details#r1001" target="_blank" rel="noopener noreferrer"><code>R1001</code></a> | Type mismatch | Error | The value type does not match the expected type defined in the specification. |
+| <a href="/references/rules/details#r1002" target="_blank" rel="noopener noreferrer"><code>R1002</code></a> | Value mismatch | Error | The value does not match the exact value expected by the specification (enum or const). |
+| <a href="/references/rules/details#r1003" target="_blank" rel="noopener noreferrer"><code>R1003</code></a> | Constraint violation | Error | The value does not satisfy constraints defined in the specification. |
+| <a href="/references/rules/details#r1004" target="_blank" rel="noopener noreferrer"><code>R1004</code></a> | XML namespace mismatch | Error | An XML element does not satisfy the namespace URI requirement defined in the specification. |
+| <a href="/references/rules/details#r1005" target="_blank" rel="noopener noreferrer"><code>R1005</code></a> | Invalid XML namespace usage | Error | XML namespace declarations or qualified names violate XML namespace rules. |
+| <a href="/references/rules/details#r2001" target="_blank" rel="noopener noreferrer"><code>R2001</code></a> | Missing required property | Error | A required property defined in the specification is missing. |
+| <a href="/references/rules/details#r2002" target="_blank" rel="noopener noreferrer"><code>R2002</code></a> | Missing optional property | Error | An optional property defined in the specification is missing (under strict key checking). |
+| <a href="/references/rules/details#r2003" target="_blank" rel="noopener noreferrer"><code>R2003</code></a> | Unknown property | Error | A property was found that is not defined in the specification. |
+| <a href="/references/rules/details#r3001" target="_blank" rel="noopener noreferrer"><code>R3001</code></a> | Discriminator mismatch | Error | The discriminator value provided does not match any mapping defined in the specification. |
+| <a href="/references/rules/details#r3002" target="_blank" rel="noopener noreferrer"><code>R3002</code></a> | Invalid discriminator setup | Error | The discriminator property defined in the specification is missing from the subschemas. |
+| <a href="/references/rules/details#r3003" target="_blank" rel="noopener noreferrer"><code>R3003</code></a> | Missing discriminator | Error | The discriminator property defined in the specification is missing from the payload. |
+| <a href="/references/rules/details#r3004" target="_blank" rel="noopener noreferrer"><code>R3004</code></a> | Property not in any schema options | Error | The property is not defined in any available schema option (`anyOf`). |
+| <a href="/references/rules/details#r3005" target="_blank" rel="noopener noreferrer"><code>R3005</code></a> | Property matches no schema option | Error | The property does not satisfy any available schema option (`anyOf`). |
+
+---
+
+## OAS Rules — OpenAPI Specification & Parsing
+
+`OAS` rules are emitted while parsing and converting OpenAPI specifications. In strict mode (the default), error-severity issues stop execution; in [Lenient Mode](/features/lenient_mode), Specmatic logs the diagnostic and applies a safe fallback so runs can continue.
+
+| Rule ID | Title | Severity | Summary |
+|---|---|---|---|
+| <a href="/references/rules/details#oas0001" target="_blank" rel="noopener noreferrer"><code>OAS0001</code></a> | Invalid min length | Error | Minimum length (`minLength`) must be a non-negative/positive integer. |
+| <a href="/references/rules/details#oas0002" target="_blank" rel="noopener noreferrer"><code>OAS0002</code></a> | Invalid max length | Error | Maximum length (`maxLength`) must be greater than or equal to `minLength`. |
+| <a href="/references/rules/details#oas0003" target="_blank" rel="noopener noreferrer"><code>OAS0003</code></a> | Excessive length | Error | Length should not exceed the recommended maximum of 4 MB. |
+| <a href="/references/rules/details#oas0004" target="_blank" rel="noopener noreferrer"><code>OAS0004</code></a> | Pattern length conflict | Error | Regex `pattern` must be able to generate values matching `minLength` and `maxLength`. |
+| <a href="/references/rules/details#oas0005" target="_blank" rel="noopener noreferrer"><code>OAS0005</code></a> | Invalid numeric bounds | Error | Numeric `maximum` must be greater than or equal to `minimum`. |
+| <a href="/references/rules/details#oas0006" target="_blank" rel="noopener noreferrer"><code>OAS0006</code></a> | Invalid min properties | Error | Minimum property count must be non-negative and achievable with permitted properties. |
+| <a href="/references/rules/details#oas0007" target="_blank" rel="noopener noreferrer"><code>OAS0007</code></a> | Invalid max properties | Error | Maximum property count must be non-negative and accommodate `minProperties` and required properties. |
+| <a href="/references/rules/details#oas0010" target="_blank" rel="noopener noreferrer"><code>OAS0010</code></a> | Invalid parameter definition | Error | Parameters must define required properties such as `name`, `in`, and `schema`. |
+| <a href="/references/rules/details#oas0011" target="_blank" rel="noopener noreferrer"><code>OAS0011</code></a> | Missing path parameter | Error | All path template segments must be defined as path parameters. |
+| <a href="/references/rules/details#oas0012" target="_blank" rel="noopener noreferrer"><code>OAS0012</code></a> | Required query object conflict | Warning | A required form-exploded object query parameter must have at least one required property. |
+| <a href="/references/rules/details#oas0013" target="_blank" rel="noopener noreferrer"><code>OAS0013</code></a> | Query parameter type collision | Warning | Query parameters serializing to the same wire key should have compatible schemas. |
+| <a href="/references/rules/details#oas0014" target="_blank" rel="noopener noreferrer"><code>OAS0014</code></a> | Invalid nested query parameter example | Error | Nested query parameter examples must use valid keys matching the schema and inferred syntax. |
+| <a href="/references/rules/details#oas0015" target="_blank" rel="noopener noreferrer"><code>OAS0015</code></a> | Unsupported nested query parameter schema | Error | Nested query parameter schemas must resolve to unambiguous object, array, or scalar shapes. |
+| <a href="/references/rules/details#oas0021" target="_blank" rel="noopener noreferrer"><code>OAS0021</code></a> | Security scheme missing | Error | Referenced security schemes must be defined and resolvable. |
+| <a href="/references/rules/details#oas0030" target="_blank" rel="noopener noreferrer"><code>OAS0030</code></a> | Media type overridden | Error | Media types should not be overridden by `Content-Type` parameters. |
+| <a href="/references/rules/details#oas0031" target="_blank" rel="noopener noreferrer"><code>OAS0031</code></a> | Invalid response status | Error | Response status must be a valid integer or literal `"default"`. |
+| <a href="/references/rules/details#oas0032" target="_blank" rel="noopener noreferrer"><code>OAS0032</code></a> | Undeclared request variant response requires external example | Warning | OpenAPI `405` and `415` responses require external examples to be tested or mocked. |
+| <a href="/references/rules/details#oas0033" target="_blank" rel="noopener noreferrer"><code>OAS0033</code></a> | Method Not Allowed response has no disallowed method | Warning | `405` response may never occur because all HTTP methods are declared on the path. |
+| <a href="/references/rules/details#oas0041" target="_blank" rel="noopener noreferrer"><code>OAS0041</code></a> | Unresolved reference | Error | References (`$ref`) must resolve to a valid reusable component. |
+| <a href="/references/rules/details#oas0042" target="_blank" rel="noopener noreferrer"><code>OAS0042</code></a> | Invalid `$ref` usage | Error | A `$ref` should not define sibling properties in OpenAPI 3.0. |
+| <a href="/references/rules/details#oas0043" target="_blank" rel="noopener noreferrer"><code>OAS0043</code></a> | Unclear schema | Error | The intent of this schema is unclear or may not be supported. |
+| <a href="/references/rules/details#oas0044" target="_blank" rel="noopener noreferrer"><code>OAS0044</code></a> | Invalid `additionalProperties` usage | Error | `additionalProperties` should only be used within object schemas. |
+| <a href="/references/rules/details#oas0045" target="_blank" rel="noopener noreferrer"><code>OAS0045</code></a> | Conflicting discriminator mapping | Error | A discriminator mapping conflicts with the discriminator value of its referenced schema. |
+| <a href="/references/rules/details#oas9999" target="_blank" rel="noopener noreferrer"><code>OAS9999</code></a> | Unsupported feature | Error | This feature is currently not yet supported by Specmatic. |
+
+---
+
+## T Rules — Test Execution & Skip Reasons
+
+`T` rules explain why a test operation was skipped (`T00001`–`T00007`) or how an operation was executed (`T10001`–`T10004`) during contract test runs.
+
+| Rule ID | Title | Type | Summary |
+|---|---|---|---|
+| <a href="/references/rules/details#t00001" target="_blank" rel="noopener noreferrer"><code>T00001</code></a> | Excluded by Filter | Skip | The operation did not match the configured filter expression. |
+| <a href="/references/rules/details#t00002" target="_blank" rel="noopener noreferrer"><code>T00002</code></a> | Examples Required | Skip | The operation requires examples to run, but none were provided. |
+| <a href="/references/rules/details#t00003" target="_blank" rel="noopener noreferrer"><code>T00003</code></a> | Examples Required in Strict Mode | Skip | Strict mode requires at least one valid example, but none were found. |
+| <a href="/references/rules/details#t00004" target="_blank" rel="noopener noreferrer"><code>T00004</code></a> | Generative Disabled | Skip | Generating this `400` response requires schema resiliency to be enabled. |
+| <a href="/references/rules/details#t00005" target="_blank" rel="noopener noreferrer"><code>T00005</code></a> | Maximum Test Count Exceeded | Skip | Execution reached the maximum permitted test count. |
+| <a href="/references/rules/details#t00006" target="_blank" rel="noopener noreferrer"><code>T00006</code></a> | Accept Mismatch | Skip | The request `Accept` header does not match the response content type. |
+| <a href="/references/rules/details#t00007" target="_blank" rel="noopener noreferrer"><code>T00007</code></a> | Undeclared Request Variant Example Required | Skip | `405` and `415` responses require external examples, but none were provided. |
+| <a href="/references/rules/details#t10001" target="_blank" rel="noopener noreferrer"><code>T10001</code></a> | Executed Using Example | Executed | Executed using an available inline or external example. |
+| <a href="/references/rules/details#t10002" target="_blank" rel="noopener noreferrer"><code>T10002</code></a> | Executed Using Generation | Executed | Executed using generated payloads due to the absence of an example. |
+| <a href="/references/rules/details#t10003" target="_blank" rel="noopener noreferrer"><code>T10003</code></a> | Executed Using Positive Generation | Executed | Executed using positive payload generation (schema resiliency). |
+| <a href="/references/rules/details#t10004" target="_blank" rel="noopener noreferrer"><code>T10004</code></a> | Executed Using Negative Generation | Executed | Executed using negative payload generation (schema resiliency). |

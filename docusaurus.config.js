@@ -722,9 +722,10 @@ const config = {
           },
           {
             from: [
+              '/rules',
               '/rules/index'
             ],
-            to: '/rules'
+            to: '/references/rules/details'
           },
 
         ]
