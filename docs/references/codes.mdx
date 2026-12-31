@@ -1,31 +1,31 @@
 ---
-title: Rules
-description: Reference catalog of Specmatic validation rules (R), OpenAPI parsing rules (OAS), and test execution/skip codes (T).
+title: Codes
+description: Reference catalog of Specmatic validation codes (R), OpenAPI parsing codes (OAS), and test execution/skip codes (T).
 ---
 
 import {RuleDetailsTargetHighlight} from '../../src/components/RuleDetailsTargetHighlight';
 
 <RuleDetailsTargetHighlight />
 
-# Rules
+# Codes
 
-Specmatic assigns a stable rule ID to every validation error, OpenAPI parsing diagnostic, and test execution or skip reason. Use these IDs to quickly identify what happened in CLI output, reports, and Insights.
+Specmatic assigns a stable code to every validation error, OpenAPI parsing diagnostic, and test execution or skip reason. Use these codes to quickly identify what happened in CLI output, reports, and Insights. *(Links printed by older or current Specmatic CLI output using `/rules#<code>` redirect directly here.)*
 
-- **`R` (Runtime & Contract Validation Rules):** Reported when an actual request, response, or payload violates the API contract (for example, wrong HTTP status, type mismatch, missing required field, or discriminator failure).
-- **`OAS` (OpenAPI Specification & Parsing Rules):** Reported while loading and converting an OpenAPI specification—including recoverable issues handled by [Lenient Mode](/features/lenient_mode).
+- **`R` (Runtime & Contract Validation Codes):** Reported when an actual request, response, or payload violates the API contract (for example, wrong HTTP status, type mismatch, missing required field, or discriminator failure).
+- **`OAS` (OpenAPI Specification & Parsing Codes):** Reported while loading and converting an OpenAPI specification—including recoverable issues handled by [Lenient Mode](/features/lenient_mode).
 - **`T` (Test Execution & Skip Reason Codes):** Reported during contract test runs to explain why an operation was skipped or how a test case was executed (using an example, generation, or mutation).
 
 :::tip
-Click any **Rule ID** below to jump to its full explanation, examples, and resolution steps.
+Click any **Code** below to jump to its full explanation, examples, and resolution steps.
 :::
 
 ---
 
-## R Rules — Runtime & Contract Validation
+## R Codes — Runtime & Contract Validation
 
-`R` rules are emitted when validating HTTP requests, responses, security requirements, payloads, and composed schemas against a specification.
+`R` codes are emitted when validating HTTP requests, responses, security requirements, payloads, and composed schemas against a specification.
 
-| Rule ID | Title | Severity | Summary |
+| Code | Title | Severity | Summary |
 |---|---|---|---|
 | <a href="#r0001"><code>R0001</code></a> | HTTP method mismatch | Error | The HTTP method does not match the method defined in the specification. |
 | <a href="#r0002"><code>R0002</code></a> | HTTP status mismatch | Error | The HTTP status code does not match the expected status code defined in the specification. |
@@ -46,11 +46,11 @@ Click any **Rule ID** below to jump to its full explanation, examples, and resol
 
 ---
 
-## OAS Rules — OpenAPI Specification & Parsing
+## OAS Codes — OpenAPI Specification & Parsing
 
-`OAS` rules are emitted while parsing and converting OpenAPI specifications. In strict mode (the default), error-severity issues stop execution; in [Lenient Mode](/features/lenient_mode), Specmatic logs the diagnostic and applies a safe fallback so runs can continue.
+`OAS` codes are emitted while parsing and converting OpenAPI specifications. In strict mode (the default), error-severity issues stop execution; in [Lenient Mode](/features/lenient_mode), Specmatic logs the diagnostic and applies a safe fallback so runs can continue.
 
-| Rule ID | Title | Severity | Summary |
+| Code | Title | Severity | Summary |
 |---|---|---|---|
 | <a href="#oas0001"><code>OAS0001</code></a> | Invalid min length | Error | Minimum length (`minLength`) must be a non-negative/positive integer. |
 | <a href="#oas0002"><code>OAS0002</code></a> | Invalid max length | Error | Maximum length (`maxLength`) must be greater than or equal to `minLength`. |
@@ -79,11 +79,11 @@ Click any **Rule ID** below to jump to its full explanation, examples, and resol
 
 ---
 
-## T Rules — Test Execution & Skip Reasons
+## T Codes — Test Execution & Skip Reasons
 
-`T` rules explain why a test operation was skipped (`T00001`–`T00007`) or how an operation was executed (`T10001`–`T10004`) during contract test runs.
+`T` codes explain why a test operation was skipped (`T00001`–`T00007`) or how an operation was executed (`T10001`–`T10004`) during contract test runs.
 
-| Rule ID | Title | Type | Summary |
+| Code | Title | Type | Summary |
 |---|---|---|---|
 | <a href="#t00001"><code>T00001</code></a> | Excluded by Filter | Skip | The operation did not match the configured filter expression. |
 | <a href="#t00002"><code>T00002</code></a> | Examples Required | Skip | The operation requires examples to run, but none were provided. |
@@ -99,9 +99,9 @@ Click any **Rule ID** below to jump to its full explanation, examples, and resol
 
 ---
 
-## Rule Details
+## Code Details
 
-### R Rules — Runtime & Contract Validation Details
+### R Codes — Runtime & Contract Validation Details
 
 <h3 id="r0001" className="rule-detail-heading">R0001: HTTP method mismatch</h3>
 
@@ -484,7 +484,7 @@ Even if a property exists in multiple options, it must still satisfy at least on
 
 ---
 
-### OAS Rules — OpenAPI Specification & Parsing Details
+### OAS Codes — OpenAPI Specification & Parsing Details
 
 <h3 id="oas0001" className="rule-detail-heading">OAS0001: Invalid min length</h3>
 
@@ -811,7 +811,7 @@ This feature is currently not yet supported. Consider reaching out to the Specma
 
 ---
 
-### T Rules — Test Execution & Skip Reasons Details
+### T Codes — Test Execution & Skip Reasons Details
 
 <h3 id="t00001" className="rule-detail-heading">T00001: Excluded by Filter</h3>
 

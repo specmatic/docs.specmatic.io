@@ -725,7 +725,7 @@ const config = {
               '/rules',
               '/rules/index'
             ],
-            to: '/references/rules'
+            to: '/references/codes'
           },
 
         ]
