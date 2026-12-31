@@ -11,7 +11,6 @@ sidebar_position: 0
 |---|---|---|---|
 | Specification/Protocols supported | `OpenAPI/REST`,<br/>`WSDL/SOAP`,<br/>`MCP` | Everything in OSS plus<br/>`AsyncAPI`,<br/>`GraphQL`,<br/>`gRPC`,<br/>`Arazzo` workflows,<br/>`Avro` support,<br/>`Redis` stubbing,<br/>`JDBC` stubbing | [Protocol details](#protocol-details), [SOAP](/supported_protocols/soap), [MCP Auto Test](/getting_started/mcp_auto_test) |
 | Contract testing | Yes for `OpenAPI/REST`, `WSDL/SOAP`, `MCP` | Yes, plus `AsyncAPI`, `GraphQL`, `gRPC` and `Arazzo` workflows | [Protocol details](#protocol-details), [Backward Compatibility](/spec_driven_api_development/backward_compatibility) |
-| Lenient mode | No | Yes, load invalid `OpenAPI` specs by handling recoverable issues leniently at runtime and logging warnings for reference | [Lenient Mode](/features/lenient_mode) |
 | API testing | No | Yes for `OpenAPI`, `AsyncAPI`, `GraphQL`, `gRPC` and `Arazzo` workflows with advanced value matchers | [Protocol details](#protocol-details), [Matchers](/features/matchers) |
 | API workflow testing | Only for `OpenAPI` via config for workflows in the same spec | Yes, plus workflow orchestration across `OpenAPI` and `AsyncAPI` via `Arazzo` | [Workflows](/features/workflow), [Arazzo](/supported_protocols/arazzo) |
 | API schema resiliency testing | `OpenAPI` only | Yes, plus `AsyncAPI`, `GraphQL`, `gRPC` and `Arazzo` workflows | [OpenAPI details](#openapi-details) |
@@ -20,6 +19,7 @@ sidebar_position: 0
 | Intelligent Service virtualization | Yes for `OpenAPI/REST` (JSON and XML) and `WSDL/SOAP` APIs via stateless mocks | Yes, plus `AsyncAPI`, `GraphQL`, `gRPC`, `Redis`, `JDBC`, and `Arazzo` workflows | [Service Virtualization](/spec_driven_api_development/service_virtualization), [Protocol details](#protocol-details) |
 | Stateful mocking | No | Yes for `OpenAPI`, supports stateful CRUD operations on spec-based entities | [Stateful Mocking](/spec_driven_api_development/service_virtualization/stateful_mocking) |
 | Fault simulation | Yes, delays, errors, empty state etc... for `OpenAPI` and WSDL | Yes, plus `AsyncAPI`, `GraphQL`, `gRPC`, `Redis`, `JDBC`, and `Arazzo` workflows | [Service Virtualization](/spec_driven_api_development/service_virtualization), [Protocol details](#protocol-details) |
+| Lenient mode | No | Yes, load invalid `OpenAPI` specs by handling recoverable issues leniently at runtime and logging warnings for reference | [Lenient Mode](/features/lenient_mode) |
 | Backward compatibility testing | `OpenAPI` only | Yes, plus `AsyncAPI`, `GraphQL` and `gRPC` | [Backward Compatibility](/spec_driven_api_development/backward_compatibility), [Backward Compatibility Rules](/spec_driven_api_development/backward_compatibility_rules), [Protocol details](#protocol-details) |
 | Specification and Example Generation | Yes for `OpenAPI` via proxy (live traffic), Postman collection, request/response payloads | Yes, plus `AsyncAPI` (Kafka) via `Studio` orchestration | [Service Virtualization](/spec_driven_api_development/service_virtualization) |
 | Specification Enrichment | No | Yes for `OpenAPI`, `AsyncAPI` and `Arazzo` workflows via `Studio` |  |
