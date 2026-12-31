@@ -266,21 +266,6 @@
   }
 }
 
-@keyframes rule-highlight-pulse {
-  0% {
-    background-color: rgba(122, 60, 173, 0.28);
-    box-shadow: 0 0 0 3px rgba(122, 60, 173, 0.35);
-  }
-  70% {
-    background-color: rgba(122, 60, 173, 0.14);
-    box-shadow: 0 0 0 2px rgba(122, 60, 173, 0.18);
-  }
-  100% {
-    background-color: transparent;
-    box-shadow: 0 0 0 0 rgba(122, 60, 173, 0);
-  }
-}
-
 .rule-detail-heading {
   color: var(--ifm-color-primary);
   margin-top: 2rem;
@@ -295,11 +280,13 @@
   color: #b78bfa;
 }
 
+.rule-detail-heading:target,
 .rule-detail-highlight {
   background-color: rgba(122, 60, 173, 0.16);
   box-shadow: 0 0 0 2px rgba(122, 60, 173, 0.35);
 }
 
+[data-theme='dark'] .rule-detail-heading:target,
 [data-theme='dark'] .rule-detail-highlight {
   background-color: rgba(183, 139, 250, 0.18);
   box-shadow: 0 0 0 2px rgba(183, 139, 250, 0.4);
