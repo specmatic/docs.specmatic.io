@@ -482,6 +482,83 @@ For example, this fixture creates a session and captures its ID for the main req
 
 <CodeBlock language="json" title="http-fixture.json">{require('./includes/external-examples/http-fixture.json?raw').trimEnd()}</CodeBlock>
 
+#### HTTPS and mTLS
+
+HTTP fixtures can call `https://` endpoints, including services that require client certificates (mTLS), for OpenAPI and AsyncAPI `before`/`after` test hooks and OpenAPI mock `after` hooks.
+
+Use an `https://` `baseUrl` in the fixture's `http-request`:
+
+```json title="https-fixture.json"
+{
+  "before": [
+    {
+      "type": "http",
+      "http-request": {
+        "baseUrl": "https://auth.example.com:8443",
+        "path": "/realms/specmatic/protocol/openid-connect/token",
+        "method": "POST",
+        "headers": {
+          "Content-Type": "application/x-www-form-urlencoded"
+        },
+        "body": "grant_type=client_credentials&client_id=order-api"
+      },
+      "http-response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "access_token": "(ACCESS_TOKEN:string)"
+        }
+      }
+    }
+  ],
+  "partial": {
+    "http-request": {
+      "path": "/orders",
+      "method": "POST",
+      "headers": {
+        "Authorization": "Bearer $(ACCESS_TOKEN)",
+        "Content-Type": "application/json"
+      }
+    },
+    "http-response": {
+      "status": 201
+    }
+  }
+}
+```
+
+If the target server requires a client certificate, configure it under `fixtures.http.certificates` in your V3 `specmatic.yaml` (under protocol-specific `runOptions` for the test or mock):
+
+```yaml title="specmatic.yaml"
+version: 3
+systemUnderTest:
+  service:
+    runOptions:
+      openapi:
+        type: test
+        baseUrl: https://orders.example.com:8443
+        fixtures:
+          http:
+            certificates:
+              - baseUrl: https://auth.example.com:8443
+                clientCert:
+                  keyStore:
+                    file: ./certs/client.jks
+                    alias: client-cert
+                    password: changeit
+                  keyStorePassword: changeit
+```
+
+- Exact `host` and `port` matches take precedence over a `"*"` wildcard fallback (omitted and explicit ports are distinct).
+- Certificates can be defined inline or reused via `$ref` to `#/components/certificates/<name>`.
+- Keystore paths are resolved relative to `specmatic.yaml` and support JKS, PKCS12/PFX, and directory-based keystores.
+- Missing, unreadable, or invalid-password keystores fail before sending fixture requests without retrying.
+- Test and mock fixture certificates are configured separately under their respective `runOptions`.
+
+See [Fixtures Configuration](/references/configuration/test-configuration#fixtures-configuration) for the full configuration reference and validation rules.
+
 ### Mock fixtures
 
 Use a mock fixture to trigger the execution of one or more examples in a running Specmatic mock.
