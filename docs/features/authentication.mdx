@@ -103,11 +103,11 @@ For an OpenID Connect scheme, use `type: openIdConnect` and provide the raw toke
 `Authorization: Bearer <token>` header.
 
 <span id="providing-auth-credentials-in-examples"></span>
-## Authentication within an Example
+<span id="authentication-within-an-example"></span>
+## Testing Authentication and Authorization with Examples
 
-Use example-level authentication when you need a token for a specific test case, a fresh token for each test run, or when RBAC requires different auth credentials for different test cases.
-
-You can put a value directly in the example, injecting a value into the example at runtime, or fetching a value just before the contract test runs.
+Use examples to test authentication and authorization for different credentials, users, and permissions.
+Credentials can be provided directly in an example, injected at runtime, or fetched just before the contract test runs.
 
 ### Hard-coded Values
 
@@ -285,6 +285,64 @@ For instance, you could have one example that uses `${API_TOKEN_200:valid-token}
   }
 }
 ```
+
+### 401 Unauthorized
+
+To test that your API rejects requests with missing or invalid credentials, define examples with an expected `401` response. <br />
+Depending on your API's authentication mechanism and the scenario being tested, this could involve:
+
+- Omitting credentials.
+- Providing empty authentication values.
+- Providing malformed authentication values.
+- Supplying expired or revoked credentials.
+- Supplying invalid credentials, such as an incorrect API key or token.
+
+For example, to test that an endpoint rejects an empty `Authorization` header:
+
+```json
+{
+  "http-request": {
+    "method": "GET",
+    "path": "/products",
+    "headers": {
+      "Authorization": ""
+    }
+  },
+  "http-response": {
+    "status": 401
+  }
+}
+```
+
+You can define multiple such examples to cover the different scenarios in which your API is expected to return a `401` response.
+
+### 403 Forbidden
+
+To test that your API rejects requests with insufficient permissions, define examples with an expected `403` response. <br />
+Depending on your API's authorization mechanism and the scenario being tested, this could involve:
+
+- Using an access token with insufficient scopes.
+- Attempting to access a resource owned by another user or tenant.
+- Using credentials associated with insufficient roles or permissions.
+
+For example, if deleting a product requires the `admin` role, use a valid access token for a user with the `viewer` role:
+
+```json
+{
+  "http-request": {
+    "method": "DELETE",
+    "path": "/products/123",
+    "headers": {
+      "Authorization": "Bearer ${VIEWER_ACCESS_TOKEN}"
+    }
+  },
+  "http-response": {
+    "status": 403
+  }
+}
+```
+
+You can define multiple such examples to cover the different scenarios in which your API is expected to return a `403` response.
 
 <span id="just-in-time-authentication-"></span>
 ### Just-in-time Tokens via Fixtures <CommercialBadge/>
