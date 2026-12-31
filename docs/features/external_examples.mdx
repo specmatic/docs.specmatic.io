@@ -482,6 +482,84 @@ For example, this fixture creates a session and captures its ID for the main req
 
 <CodeBlock language="json" title="http-fixture.json">{require('./includes/external-examples/http-fixture.json?raw').trimEnd()}</CodeBlock>
 
+#### HTTPS and mTLS
+
+HTTP fixtures can call `https://` endpoints, including services that require client certificates (mTLS).
+
+Use an `https://` `baseUrl` in the fixture's `http-request`:
+
+```json title="https-fixture.json"
+{
+  "before": [
+    {
+      "type": "http",
+      "http-request": {
+        "baseUrl": "https://auth.example.com:8443",
+        "path": "/realms/specmatic/protocol/openid-connect/token",
+        "method": "POST",
+        "headers": {
+          "Content-Type": "application/x-www-form-urlencoded"
+        },
+        "body": "grant_type=client_credentials&client_id=order-api"
+      },
+      "http-response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "access_token": "(ACCESS_TOKEN:string)"
+        }
+      }
+    }
+  ],
+  "partial": {
+    "http-request": {
+      "path": "/orders",
+      "method": "POST",
+      "headers": {
+        "Authorization": "Bearer $(ACCESS_TOKEN)",
+        "Content-Type": "application/json"
+      }
+    },
+    "http-response": {
+      "status": 201
+    }
+  }
+}
+```
+
+If the target server requires a client certificate, configure it under `fixtures.http.certificates` in your V3 `specmatic.yaml`:
+
+```yaml title="specmatic.yaml"
+version: 3
+systemUnderTest:
+  service:
+    definitions:
+      - definition:
+          source:
+            filesystem:
+              directory: ./specs
+          specs:
+            - spec.yaml
+    runOptions:
+      openapi:
+        type: test
+        baseUrl: http://localhost:8080
+        fixtures:
+          http:
+            certificates:
+              - baseUrl: https://auth.example.com:8443
+                clientCert:
+                  keyStore:
+                    file: ./certs/client.jks
+                    alias: client-cert
+                    password: changeit
+                  keyStorePassword: changeit
+```
+
+See [Fixtures Configuration](/references/configuration/test-configuration#fixtures-configuration) for matching precedence, certificate references, and validation rules.
+
 ### Mock fixtures
 
 Use a mock fixture to trigger the execution of one or more examples in a running Specmatic mock.

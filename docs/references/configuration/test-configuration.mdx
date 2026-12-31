@@ -54,6 +54,7 @@ runOptions:
 | `swaggerUrl` | URL from which Specmatic can obtain the application's OpenAPI document. This can also be set for an individual entry in `specs`. |
 | `actuatorUrl` | Spring Boot actuator mappings endpoint used for application API discovery. This can also be set for an individual entry in `specs`. |
 | `workflow` | Workflow rules that extract values from one response and use them in later requests. |
+| `fixtures` | V3-only configuration for HTTP fixtures executed during testing (such as client certificates for HTTPS/mTLS targets). See [Fixtures Configuration](#fixtures-configuration). |
 
 swaggerUrl and actuatorUrl are mutually exclusive. You only need one of them.
 
@@ -164,6 +165,60 @@ runOptions:
 ```
 
 Both `host` and `port` are optional. When omitted, Specmatic uses the protocol defaults.
+
+## Fixtures Configuration
+
+In configuration version 3, use `fixtures` under protocol-specific `runOptions` (`openapi`, `asyncapi`, `protobuf`, or `graphqlsdl`) to configure transport settings for HTTP fixtures such as `before`/`after` test hooks and mock `after` hooks.
+
+```yaml title="specmatic.yaml"
+version: 3
+systemUnderTest:
+  service:
+    definitions:
+      - definition:
+          source:
+            filesystem:
+              directory: ./specs
+          specs:
+            - spec.yaml
+    runOptions:
+      openapi:
+        type: test
+        baseUrl: http://localhost:8080
+        fixtures:
+          http:
+            certificates:
+              - baseUrl: https://auth.example.com:8443
+                clientCert:
+                  $ref: "#/components/certificates/fixtureClientCert"
+              - baseUrl: "*"
+                clientCert:
+                  keyStore:
+                    file: ./certs/client.jks
+                    alias: client-cert
+                    password: changeit
+                  keyStorePassword: changeit
+components:
+  certificates:
+    fixtureClientCert:
+      keyStore:
+        file: ./certs/auth-client.p12
+        password: changeit
+      keyStorePassword: changeit
+```
+
+| Property | Description |
+|----------|-------------|
+| `fixtures.http.certificates` | List of client certificate entries presented by HTTP fixtures when calling HTTPS targets. |
+| `fixtures.http.certificates[].baseUrl` | Target `https://` URL (with host and optional port) or `"*"` as a wildcard fallback. Must not be blank. |
+| `fixtures.http.certificates[].clientCert` | Client certificate configuration, defined inline or as a `$ref` to `#/components/certificates/<name>`. |
+
+### Behavior and Validation Rules
+
+- **Matching precedence**: Exact `host` and `port` matches take precedence over `"*"`. Omitted and explicit ports are treated as distinct (for example, `https://auth.example.com` and `https://auth.example.com:443`).
+- **Duplicate detection**: Duplicate `baseUrl` entries (compared by lowercased host and port) are rejected during validation.
+- **Keystore paths**: Relative keystore paths are resolved relative to the configuration file. JKS, PKCS12/PFX, and directory-based keystores are supported.
+- **Test and mock scoping**: Test and mock fixture certificates are kept separate under their respective `runOptions`. Shared identical certificates are deduplicated, while conflicting certificates for the same target fail validation.
 
 ## Strict Mode
 
