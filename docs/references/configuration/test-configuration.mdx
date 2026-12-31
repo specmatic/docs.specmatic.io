@@ -170,18 +170,21 @@ Both `host` and `port` are optional. When omitted, Specmatic uses the protocol d
 
 In configuration version 3, use `fixtures` under protocol-specific `runOptions` (`openapi`, `asyncapi`, `protobuf`, or `graphqlsdl`) to configure transport settings for HTTP fixtures such as `before`/`after` test hooks and mock `after` hooks.
 
-:::note
-`fixtures` is only supported in V3 configuration and must be placed under a protocol-specific `runOptions` entry — it is not allowed at the root of `specmatic.yaml`.
-:::
-
-```yaml
+```yaml title="specmatic.yaml"
 version: 3
 systemUnderTest:
   service:
+    definitions:
+      - definition:
+          source:
+            filesystem:
+              directory: ./specs
+          specs:
+            - spec.yaml
     runOptions:
       openapi:
         type: test
-        baseUrl: https://orders.example.com:8443
+        baseUrl: http://localhost:8080
         fixtures:
           http:
             certificates:
@@ -216,7 +219,6 @@ components:
 - **Duplicate detection**: Duplicate `baseUrl` entries (compared by lowercased host and port) are rejected during validation.
 - **Keystore paths**: Relative keystore paths are resolved relative to the configuration file. JKS, PKCS12/PFX, and directory-based keystores are supported.
 - **Test and mock scoping**: Test and mock fixture certificates are kept separate under their respective `runOptions`. Shared identical certificates are deduplicated, while conflicting certificates for the same target fail validation.
-- **Fail fast**: Missing, unreadable, or invalid-password keystores are reported before fixture requests are sent, without retrying.
 
 ## Strict Mode
 

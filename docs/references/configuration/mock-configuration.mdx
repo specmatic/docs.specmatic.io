@@ -119,21 +119,35 @@ Both `host` and `port` are optional. When omitted, Specmatic uses the protocol d
 
 In V3 configuration, you can configure client certificates for HTTP mock `after` hooks under a dependency service's protocol-specific `runOptions` (`openapi`, `asyncapi`, `protobuf`, or `graphqlsdl`). Mock fixture certificates are scoped separately from test fixture certificates.
 
-```yaml
+```yaml title="specmatic.yaml"
 version: 3
 dependencies:
   services:
     - service:
+        definitions:
+          - definition:
+              source:
+                filesystem:
+                  directory: ./specs
+              specs:
+                - spec.yaml
         runOptions:
           openapi:
             type: mock
-            baseUrl: https://payments.example.com:8443
+            baseUrl: http://localhost:9000
             fixtures:
               http:
                 certificates:
                   - baseUrl: https://hooks.example.com:8443
                     clientCert:
                       $ref: "#/components/certificates/fixtureClientCert"
+components:
+  certificates:
+    fixtureClientCert:
+      keyStore:
+        file: ./certs/auth-client.p12
+        password: changeit
+      keyStorePassword: changeit
 ```
 
 See [Fixtures Configuration](/references/configuration/test-configuration#fixtures-configuration) for the full property table, matching precedence, and validation rules.

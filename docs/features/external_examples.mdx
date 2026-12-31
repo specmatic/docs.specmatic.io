@@ -484,7 +484,7 @@ For example, this fixture creates a session and captures its ID for the main req
 
 #### HTTPS and mTLS
 
-HTTP fixtures can call `https://` endpoints, including services that require client certificates (mTLS), for OpenAPI and AsyncAPI `before`/`after` test hooks and OpenAPI mock `after` hooks.
+HTTP fixtures can call `https://` endpoints, including services that require client certificates (mTLS).
 
 Use an `https://` `baseUrl` in the fixture's `http-request`:
 
@@ -529,16 +529,23 @@ Use an `https://` `baseUrl` in the fixture's `http-request`:
 }
 ```
 
-If the target server requires a client certificate, configure it under `fixtures.http.certificates` in your V3 `specmatic.yaml` (under protocol-specific `runOptions` for the test or mock):
+If the target server requires a client certificate, configure it under `fixtures.http.certificates` in your V3 `specmatic.yaml`:
 
 ```yaml title="specmatic.yaml"
 version: 3
 systemUnderTest:
   service:
+    definitions:
+      - definition:
+          source:
+            filesystem:
+              directory: ./specs
+          specs:
+            - spec.yaml
     runOptions:
       openapi:
         type: test
-        baseUrl: https://orders.example.com:8443
+        baseUrl: http://localhost:8080
         fixtures:
           http:
             certificates:
@@ -551,13 +558,7 @@ systemUnderTest:
                   keyStorePassword: changeit
 ```
 
-- Exact `host` and `port` matches take precedence over a `"*"` wildcard fallback (omitted and explicit ports are distinct).
-- Certificates can be defined inline or reused via `$ref` to `#/components/certificates/<name>`.
-- Keystore paths are resolved relative to `specmatic.yaml` and support JKS, PKCS12/PFX, and directory-based keystores.
-- Missing, unreadable, or invalid-password keystores fail before sending fixture requests without retrying.
-- Test and mock fixture certificates are configured separately under their respective `runOptions`.
-
-See [Fixtures Configuration](/references/configuration/test-configuration#fixtures-configuration) for the full configuration reference and validation rules.
+See [Fixtures Configuration](/references/configuration/test-configuration#fixtures-configuration) for matching precedence, certificate references, and validation rules.
 
 ### Mock fixtures
 
