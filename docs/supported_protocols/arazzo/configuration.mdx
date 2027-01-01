@@ -421,6 +421,24 @@ security:
 
 The [Config v3 JSON Schema](https://github.com/specmatic/specmatic/blob/main/core/src/main/resources/config-validation/config-v3-resolved.schema.json) lists the allowed fields and rejects unknown properties in these structures.
 
+## OAuth2 Token Caching
+
+Specmatic caches OAuth2 access tokens during workflow execution to reduce repeated token requests to the identity provider.
+
+An access token is reused when:
+- The set of requested scopes is identical.
+- The granted scopes include all requested scopes.
+- The OAuth2 configuration, token endpoint and applicable Vault and mTLS settings match.
+- The token has sufficient remaining validity based on its `expires_in` value.
+
+When a token approaches expiration, Specmatic obtains a new access token using the refresh token if available. Otherwise, it acquires a new token using the configured OAuth2 grant.
+Access tokens without expiry information are not reused.
+
+:::note
+Token caching is enabled by default. <br/ >
+To disable it, set the environment variable `SPECMATIC_ARAZZO_OAUTH2_TOKEN_CACHE_ENABLED=false`.
+:::
+
 ## Common authentication setups
 
 These Config v3 examples belong under `systemUnderTest.service.runOptions` in `specmatic.yaml`. Use your own source and security scheme names.
