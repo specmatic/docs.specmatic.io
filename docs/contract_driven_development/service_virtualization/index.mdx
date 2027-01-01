@@ -278,6 +278,78 @@ To recap, in `strict` mode, Specmatic will only respond to requests that have ma
 
 You can enable strict mode using configuration as described [here](/references/configuration/mock-configuration#strict-mode).
 
+## Accept Header Handling
+
+Specmatic uses the [Accept header](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Accept) to help select response representations when mocking OpenAPI specifications.
+
+If the specification declares an `Accept` request header, Specmatic also validates the incoming header against its declaration,
+including whether it is required and whether its value satisfies the declared schema.
+
+### Response Selection from Specification
+
+Consider the following OpenAPI specification, which defines `JSON` and `XML` representations for the same response:
+
+```yaml
+openapi: 3.0.3
+info:
+  title: Product API
+  version: 1.0.0
+paths:
+  /products/{id}:
+    get:
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Product details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Product'
+components:
+  schemas:
+    Product:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+```
+
+When Specmatic generates a response for `GET /products/1`, compatible response media types are prioritised based on the incoming request's `Accept` header.
+
+| Accept header                       | Preferred response media type |
+| ----------------------------------- | ----------------------------- |
+| `application/json`                  | `application/json`            |
+| `application/xml`                   | `application/xml`             |
+| `application/json, application/xml` | Either representation         |
+| `*/*` or omitted                    | No preference                 |
+
+When multiple response status codes are defined, Specmatic prioritises successful responses over redirection and error responses before considering media type compatibility.
+If no compatible response media type is available, Specmatic falls back to its normal response selection behaviour.
+
+:::note
+Quality values (`q`) do not influence the selection order among compatible response media types.
+:::
+
+### Response Selection from Examples
+
+When specified in an inline or external example, the `Accept` header participates in request matching just like other request headers.
+
+Unlike responses generated from the specification, examples are not prioritised based on the compatibility of their response media types with the incoming `Accept` header.
+The existing [precedence rules](#precedence-across-types-of-examples) continue to apply.
+
 ## Data Type-Based Examples
 
 Sometimes the exact value may not be that important in an example.

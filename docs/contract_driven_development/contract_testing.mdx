@@ -126,6 +126,90 @@ Alternatively, we can also run the same command with the Docker image:
 docker run -v "$(pwd):/usr/src/app" specmatic/specmatic test --testBaseURL https://my-json-server.typicode.com --strict employees.yaml
 ```
 
+### Accept Header Handling
+
+Specmatic uses the [Accept header](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Accept) during
+contract testing to influence request generation and determine which response representations are valid based on the specification and the requested media types.
+
+#### Request Generation
+
+When the specification declares an `Accept` request header, Specmatic generates its value based on the declared schema:
+
+- For an unconstrained string, the value is derived from the response media type being tested.
+- For an enum or a fixed value, the declared values are used.
+- For an optional header, tests are also generated without it.
+
+If the specification does not declare an `Accept` header, Specmatic does not generate a specific value for it.
+
+#### Response Validation
+
+Consider the following OpenAPI specification, which defines `JSON` and `XML` representations for the same response:
+
+```yaml
+openapi: 3.0.3
+info:
+  title: Product API
+  version: 1.0.0
+paths:
+  /products/{id}:
+    get:
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: Accept
+          in: header
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Product details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Product'
+components:
+  schemas:
+    Product:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+```
+
+The request's `Accept` header determines which declared response representations Specmatic accepts during validation.
+
+| Accept header                       | Eligible response media types |
+| ----------------------------------- | ----------------------------- |
+| `application/json`                  | `application/json`            |
+| `application/xml`                   | `application/xml`             |
+| `application/json, application/xml` | Both                          |
+| `application/*`                     | Both                          |
+| `*/*` or omitted                    | Both                          |
+
+Specmatic validates the returned response against its corresponding definition in the specification. The status code, headers and body must satisfy that definition.
+
+Responses with undeclared or incompatible media types fail validation, while [API coverage](#api-coverage) is recorded against the response representation actually returned by the API.
+
+#### Example-Driven Testing
+
+Specmatic preserves authored `Accept` values when generating contract tests from inline and [external examples](/features/external_examples).
+
+When an example defines an expected response, Specmatic validates the actual response against that specific response definition,
+even if other representations are compatible with the `Accept` header.
+
+Examples for `4xx` responses can intentionally specify incompatible `Accept` values to test scenarios such as a `406 Not Acceptable` response.
+
 ### Boundary Condition Testing
 
 In the above example, we only ran the happy path test cases. What if we send a number to a boolean parameter? What if we send a null to a non-nullable parameter? What if we do not send a mandatory parameter? How does the application handle these errors? Input validation is an important aspect of your api security strategy ([OWASP reference](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)).
