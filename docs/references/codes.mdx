@@ -12,7 +12,7 @@ import {RuleDetailsTargetHighlight} from '../../src/components/RuleDetailsTarget
 Specmatic assigns a stable code to every validation error, OpenAPI parsing diagnostic, and test execution or skip reason. Use these codes to quickly identify what happened in CLI output, reports, and Insights. *(Links printed by older or current Specmatic CLI output using `/rules#<code>` redirect directly here.)*
 
 - **`R` (Runtime & Contract Validation Codes):** Reported when an actual request, response, or payload violates the API contract (for example, wrong HTTP status, type mismatch, missing required field, or discriminator failure).
-- **`OAS` (OpenAPI Specification & Parsing Codes):** Reported while loading and converting an OpenAPI specification—including recoverable issues handled by [Lenient Mode](/features/lenient_mode).
+- **`OAS` (OpenAPI Specification & Parsing Codes):** Reported while loading and converting an OpenAPI specification—including recoverable issues handled by [Lenient Spec Parsing](/features/lenient_spec_parsing).
 - **`T` (Test Execution & Skip Reason Codes):** Reported during contract test runs to explain why an operation was skipped or how a test case was executed (using an example, generation, or mutation).
 
 :::tip
@@ -48,7 +48,7 @@ Click any **Code** below to jump to its full explanation, examples, and resoluti
 
 ## OAS Codes — OpenAPI Specification & Parsing
 
-`OAS` codes are emitted while parsing and converting OpenAPI specifications. In strict mode (the default), error-severity issues stop execution; in [Lenient Mode](/features/lenient_mode), Specmatic logs the diagnostic and applies a safe fallback so runs can continue.
+`OAS` codes are emitted while parsing and converting OpenAPI specifications. In strict mode (the default), error-severity issues stop execution; in [Lenient Spec Parsing](/features/lenient_spec_parsing), Specmatic logs the diagnostic and applies a safe fallback so runs can continue.
 
 | Code | Title | Severity | Summary |
 |---|---|---|---|
