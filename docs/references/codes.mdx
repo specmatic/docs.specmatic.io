@@ -1,0 +1,949 @@
+---
+title: Codes
+description: Reference catalog of Specmatic validation codes (R), OpenAPI parsing codes (OAS), and test execution/skip codes (T).
+---
+
+import {RuleDetailsTargetHighlight} from '../../src/components/RuleDetailsTargetHighlight';
+
+<RuleDetailsTargetHighlight />
+
+# Codes
+
+Specmatic assigns a stable code to every validation error, OpenAPI parsing diagnostic, and test execution or skip reason. Use these codes to quickly identify what happened in CLI output, reports, and Insights. *(Links printed by older or current Specmatic CLI output using `/rules#<code>` redirect directly here.)*
+
+- **`R` (Runtime & Contract Validation Codes):** Reported when an actual request, response, or payload violates the API contract (for example, wrong HTTP status, type mismatch, missing required field, or discriminator failure).
+- **`OAS` (OpenAPI Specification & Parsing Codes):** Reported while loading and converting an OpenAPI specification—including recoverable issues handled by [Lenient Mode](/features/lenient_mode).
+- **`T` (Test Execution & Skip Reason Codes):** Reported during contract test runs to explain why an operation was skipped or how a test case was executed (using an example, generation, or mutation).
+
+:::tip
+Click any **Code** below to jump to its full explanation, examples, and resolution steps.
+:::
+
+---
+
+## R Codes — Runtime & Contract Validation
+
+`R` codes are emitted when validating HTTP requests, responses, security requirements, payloads, and composed schemas against a specification.
+
+| Code | Title | Severity | Summary |
+|---|---|---|---|
+| <a href="#r0001"><code>R0001</code></a> | HTTP method mismatch | Error | The HTTP method does not match the method defined in the specification. |
+| <a href="#r0002"><code>R0002</code></a> | HTTP status mismatch | Error | The HTTP status code does not match the expected status code defined in the specification. |
+| <a href="#r0007"><code>R0007</code></a> | No matching security scheme | Error | The request does not satisfy the requirements of any defined security scheme. |
+| <a href="#r1001"><code>R1001</code></a> | Type mismatch | Error | The value type does not match the expected type defined in the specification. |
+| <a href="#r1002"><code>R1002</code></a> | Value mismatch | Error | The value does not match the exact value expected by the specification (enum or const). |
+| <a href="#r1003"><code>R1003</code></a> | Constraint violation | Error | The value does not satisfy constraints defined in the specification. |
+| <a href="#r1004"><code>R1004</code></a> | XML namespace mismatch | Error | An XML element does not satisfy the namespace URI requirement defined in the specification. |
+| <a href="#r1005"><code>R1005</code></a> | Invalid XML namespace usage | Error | XML namespace declarations or qualified names violate XML namespace rules. |
+| <a href="#r2001"><code>R2001</code></a> | Missing required property | Error | A required property defined in the specification is missing. |
+| <a href="#r2002"><code>R2002</code></a> | Missing optional property | Error | An optional property defined in the specification is missing (under strict key checking). |
+| <a href="#r2003"><code>R2003</code></a> | Unknown property | Error | A property was found that is not defined in the specification. |
+| <a href="#r3001"><code>R3001</code></a> | Discriminator mismatch | Error | The discriminator value provided does not match any mapping defined in the specification. |
+| <a href="#r3002"><code>R3002</code></a> | Invalid discriminator setup | Error | The discriminator property defined in the specification is missing from the subschemas. |
+| <a href="#r3003"><code>R3003</code></a> | Missing discriminator | Error | The discriminator property defined in the specification is missing from the payload. |
+| <a href="#r3004"><code>R3004</code></a> | Property not in any schema options | Error | The property is not defined in any available schema option (`anyOf`). |
+| <a href="#r3005"><code>R3005</code></a> | Property matches no schema option | Error | The property does not satisfy any available schema option (`anyOf`). |
+
+---
+
+## OAS Codes — OpenAPI Specification & Parsing
+
+`OAS` codes are emitted while parsing and converting OpenAPI specifications. In strict mode (the default), error-severity issues stop execution; in [Lenient Mode](/features/lenient_mode), Specmatic logs the diagnostic and applies a safe fallback so runs can continue.
+
+| Code | Title | Severity | Summary |
+|---|---|---|---|
+| <a href="#oas0001"><code>OAS0001</code></a> | Invalid min length | Error | Minimum length (`minLength`) must be a non-negative/positive integer. |
+| <a href="#oas0002"><code>OAS0002</code></a> | Invalid max length | Error | Maximum length (`maxLength`) must be greater than or equal to `minLength`. |
+| <a href="#oas0003"><code>OAS0003</code></a> | Excessive length | Error | Length should not exceed the recommended maximum of 4 MB. |
+| <a href="#oas0004"><code>OAS0004</code></a> | Pattern length conflict | Error | Regex `pattern` must be able to generate values matching `minLength` and `maxLength`. |
+| <a href="#oas0005"><code>OAS0005</code></a> | Invalid numeric bounds | Error | Numeric `maximum` must be greater than or equal to `minimum`. |
+| <a href="#oas0006"><code>OAS0006</code></a> | Invalid min properties | Error | Minimum property count must be non-negative and achievable with permitted properties. |
+| <a href="#oas0007"><code>OAS0007</code></a> | Invalid max properties | Error | Maximum property count must be non-negative and accommodate `minProperties` and required properties. |
+| <a href="#oas0010"><code>OAS0010</code></a> | Invalid parameter definition | Error | Parameters must define required properties such as `name`, `in`, and `schema`. |
+| <a href="#oas0011"><code>OAS0011</code></a> | Missing path parameter | Error | All path template segments must be defined as path parameters. |
+| <a href="#oas0012"><code>OAS0012</code></a> | Required query object conflict | Warning | A required form-exploded object query parameter must have at least one required property. |
+| <a href="#oas0013"><code>OAS0013</code></a> | Query parameter type collision | Warning | Query parameters serializing to the same wire key should have compatible schemas. |
+| <a href="#oas0014"><code>OAS0014</code></a> | Invalid nested query parameter example | Error | Nested query parameter examples must use valid keys matching the schema and inferred syntax. |
+| <a href="#oas0015"><code>OAS0015</code></a> | Unsupported nested query parameter schema | Error | Nested query parameter schemas must resolve to unambiguous object, array, or scalar shapes. |
+| <a href="#oas0021"><code>OAS0021</code></a> | Security scheme missing | Error | Referenced security schemes must be defined and resolvable. |
+| <a href="#oas0030"><code>OAS0030</code></a> | Media type overridden | Error | Media types should not be overridden by `Content-Type` parameters. |
+| <a href="#oas0031"><code>OAS0031</code></a> | Invalid response status | Error | Response status must be a valid integer or literal `"default"`. |
+| <a href="#oas0032"><code>OAS0032</code></a> | Undeclared request variant response requires external example | Warning | OpenAPI `405` and `415` responses require external examples to be tested or mocked. |
+| <a href="#oas0033"><code>OAS0033</code></a> | Method Not Allowed response has no disallowed method | Warning | `405` response may never occur because all HTTP methods are declared on the path. |
+| <a href="#oas0041"><code>OAS0041</code></a> | Unresolved reference | Error | References (`$ref`) must resolve to a valid reusable component. |
+| <a href="#oas0042"><code>OAS0042</code></a> | Invalid `$ref` usage | Error | A `$ref` should not define sibling properties in OpenAPI 3.0. |
+| <a href="#oas0043"><code>OAS0043</code></a> | Unclear schema | Error | The intent of this schema is unclear or may not be supported. |
+| <a href="#oas0044"><code>OAS0044</code></a> | Invalid `additionalProperties` usage | Error | `additionalProperties` should only be used within object schemas. |
+| <a href="#oas0045"><code>OAS0045</code></a> | Conflicting discriminator mapping | Error | A discriminator mapping conflicts with the discriminator value of its referenced schema. |
+| <a href="#oas9999"><code>OAS9999</code></a> | Unsupported feature | Error | This feature is currently not yet supported by Specmatic. |
+
+---
+
+## T Codes — Test Execution & Skip Reasons
+
+`T` codes explain why a test operation was skipped (`T00001`–`T00007`) or how an operation was executed (`T10001`–`T10004`) during contract test runs.
+
+| Code | Title | Type | Summary |
+|---|---|---|---|
+| <a href="#t00001"><code>T00001</code></a> | Excluded by Filter | Skip | The operation did not match the configured filter expression. |
+| <a href="#t00002"><code>T00002</code></a> | Examples Required | Skip | The operation requires examples to run, but none were provided. |
+| <a href="#t00003"><code>T00003</code></a> | Examples Required in Strict Mode | Skip | Strict mode requires at least one valid example, but none were found. |
+| <a href="#t00004"><code>T00004</code></a> | Generative Disabled | Skip | Generating this `400` response requires schema resiliency to be enabled. |
+| <a href="#t00005"><code>T00005</code></a> | Maximum Test Count Exceeded | Skip | Execution reached the maximum permitted test count. |
+| <a href="#t00006"><code>T00006</code></a> | Accept Mismatch | Skip | The request `Accept` header does not match the response content type. |
+| <a href="#t00007"><code>T00007</code></a> | Undeclared Request Variant Example Required | Skip | `405` and `415` responses require external examples, but none were provided. |
+| <a href="#t10001"><code>T10001</code></a> | Executed Using Example | Executed | Executed using an available inline or external example. |
+| <a href="#t10002"><code>T10002</code></a> | Executed Using Generation | Executed | Executed using generated payloads due to the absence of an example. |
+| <a href="#t10003"><code>T10003</code></a> | Executed Using Positive Generation | Executed | Executed using positive payload generation (schema resiliency). |
+| <a href="#t10004"><code>T10004</code></a> | Executed Using Negative Generation | Executed | Executed using negative payload generation (schema resiliency). |
+
+---
+
+## Code Details
+
+### R Codes — Runtime & Contract Validation Details
+
+<h3 id="r0001" className="rule-detail-heading">R0001: HTTP method mismatch</h3>
+
+The HTTP method does not match the method defined in the specification.
+
+**Why this is a problem**
+
+Method mismatches indicate the consumer or provider is calling the wrong operation, which can lead to unexpected behavior or missing functionality.
+
+```yaml
+paths:
+  /orders:
+    get:
+      responses:
+        "200":
+          description: OK
+```
+
+Request from consumer to mock:
+
+```http
+POST /orders HTTP/1.1
+```
+
+**How this can be resolved**
+
+- Update the client or provider to use the method defined in the specification.
+- If the method should be different, update the specification accordingly.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="r0002" className="rule-detail-heading">R0002: HTTP status mismatch</h3>
+
+The HTTP status code does not match the expected status code defined in the specification.
+
+**Why this is a problem**
+
+Status codes communicate outcome semantics; a mismatch can mislead clients about success or failure.
+
+```yaml
+paths:
+  /orders:
+    get:
+      responses:
+        "200":
+          description: OK
+```
+
+Response from provider during a contract test:
+
+```http
+HTTP/1.1 404 Not Found
+```
+
+**How this can be resolved**
+
+- Return the status code defined in the specification.
+- If the actual status is correct, update the specification to reflect it.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="r0007" className="rule-detail-heading">R0007: No matching security scheme</h3>
+
+The request does not satisfy the requirements of any defined security scheme.
+
+**Why this is a problem**
+
+Security schemes define how clients authenticate; failing to meet them means the request is not authorized by the contract.
+
+```yaml
+components:
+  securitySchemes:
+    apiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+security:
+  - apiKeyAuth: []
+```
+
+Request from consumer to mock:
+
+```http
+GET /orders HTTP/1.1
+```
+
+**How this can be resolved**
+
+- Provide credentials that satisfy one of the defined security schemes.
+- If authentication is not required, remove or update the security requirement in the specification.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="r1001" className="rule-detail-heading">R1001: Type mismatch</h3>
+
+The value type does not match the expected type defined in the specification. For WSDL payloads, this also covers an unknown, incompatible, or abstract `xsi:type`. Malformed or unbound namespace-qualified type names use [R1005](#r1005).
+
+**Why this is a problem**
+
+Type mismatches cause validation failures and make clients/providers interpret data incorrectly.
+
+```yaml
+type: object
+required:
+  - price
+properties:
+  price:
+    type: number
+```
+
+Response from provider:
+
+```json
+{"price": "9.99"}
+```
+
+**How this can be resolved**
+
+- Update the provider to return a numeric `price`, not a string.
+- If the string is correct, update the specification to accept a string type.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="r1002" className="rule-detail-heading">R1002: Value mismatch</h3>
+
+The value does not match the expected value defined in the specification.
+
+**Why this is a problem**
+
+Exact-value expectations (like enums or consts) are used to guarantee fixed semantics; mismatches break downstream logic.
+
+```yaml
+type: object
+required:
+  - status
+properties:
+  status:
+    type: string
+    enum: [created, confirmed]
+```
+
+Request from consumer to mock:
+
+```json
+{"status": "pending"}
+```
+
+**How this can be resolved**
+
+- Send a value that matches the specification enum.
+- If the new value is valid, update the specification enum to include it.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="r1003" className="rule-detail-heading">R1003: Constraint violation</h3>
+
+The value does not satisfy the constraints defined in the specification.
+
+**Why this is a problem**
+
+Constraints like length, pattern, or range protect clients and providers from invalid or out-of-bounds data.
+
+```yaml
+type: object
+required:
+  - username
+properties:
+  username:
+    type: string
+    minLength: 6
+```
+
+Request from consumer to mock:
+
+```json
+{"username": "amy"}
+```
+
+**How this can be resolved**
+
+- Provide values that satisfy the constraint (e.g., a longer `username`).
+- If the constraint is too strict, relax it in the specification.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="r1004" className="rule-detail-heading">R1004: XML namespace mismatch</h3>
+
+An XML element does not satisfy the namespace requirement defined in the specification. This includes a different namespace URI, a missing namespace, or a namespace on an element that must have no namespace. Namespace requirements are also checked during backward compatibility comparisons.
+
+**Why this is a problem**
+
+XML element identity includes both its local name and namespace URI. Changing only a prefix is valid when it still resolves to the required URI.
+
+```xml
+<o:Request xmlns:o="urn:orders"><o:code>AB1</o:code></o:Request>
+```
+
+**How this can be resolved**
+
+- Use the namespace URI required by the declaration, regardless of prefix spelling.
+- Keep unqualified local elements outside a namespace (reset inherited default namespaces with `xmlns=""` where necessary).
+- Check `targetNamespace`, `elementFormDefault`, explicit `form` overrides, and referenced global declarations.
+- Attributes are matched by namespace URI and local name too: missing required attributes use [R2001](#r2001) and unexpected attributes use [R2003](#r2003).
+
+<hr className="rule-detail-divider" />
+
+<h3 id="r1005" className="rule-detail-heading">R1005: Invalid XML namespace usage</h3>
+
+XML namespace declarations or qualified names violate XML namespace rules. This includes unbound prefixes, invalid or reserved prefix bindings, malformed qualified names, duplicate attributes with the same namespace URI and local name, and malformed/unbound `xsi:type` values.
+
+**Why this is a problem**
+
+Namespace bindings must give each qualified name a valid identity before contract elements can be checked.
+
+```xml
+<o:Request><code>AB2</code></o:Request>
+```
+
+**How this can be resolved**
+
+- Declare every prefix in scope using the intended namespace URI.
+- Follow the reserved binding rules for `xml` and `xmlns`; a named prefix must not have an empty namespace binding.
+- Use valid qualified names and at most one attribute per pair of namespace URI and local name.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="r2001" className="rule-detail-heading">R2001: Missing required property</h3>
+
+A required property defined in the specification is missing. For XML, this includes missing required attributes and a missing `xsi:type` when an abstract WSDL type requires a concrete type.
+
+**Why this is a problem**
+
+Required properties are essential for processing; missing them can make behavior ambiguous or incorrect.
+
+```yaml
+type: object
+required:
+  - email
+properties:
+  email:
+    type: string
+  name:
+    type: string
+```
+
+Request from consumer to mock:
+
+```json
+{"name": "Maya"}
+```
+
+**How this can be resolved**
+
+- Include all required properties in the payload.
+- If the property should not be required, update the specification.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="r2002" className="rule-detail-heading">R2002: Missing optional property</h3>
+
+An optional property defined in the specification is missing.
+
+**Why this is a problem**
+
+In strict validation modes where optional properties are treated as mandatory, missing optional data can hide partial responses.
+
+**How this can be resolved**
+
+- Provide the optional property when running with strict key checking.
+- If strict checking is not intended, run with the default optional behavior.
+- If the property should be required, mark it as required in the specification.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="r2003" className="rule-detail-heading">R2003: Unknown property</h3>
+
+A property was found that is not defined in the specification.
+
+**Why this is a problem**
+
+Unexpected properties can signal drift between provider behavior and the specification, and may not be handled by clients.
+
+```yaml
+type: object
+additionalProperties: false
+required:
+  - id
+properties:
+  id:
+    type: integer
+  status:
+    type: string
+```
+
+Payload:
+
+```json
+{"id": 5, "status": "active", "extra": "debug"}
+```
+
+**How this can be resolved**
+
+- Remove unexpected properties from the payload.
+- If the property is valid, add it to the specification or allow additional properties.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="r3001" className="rule-detail-heading">R3001: Discriminator mismatch</h3>
+
+The value provided does not match the discriminator defined in the specification.
+
+**Why this is a problem**
+
+Discriminators determine which schema applies; an unknown discriminator value makes the payload ambiguous.
+
+**How this can be resolved**
+
+- Use a discriminator value that maps to a defined schema.
+- If a new subtype is needed, add it to the specification and discriminator mapping.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="r3002" className="rule-detail-heading">R3002: Invalid discriminator setup</h3>
+
+The discriminator property defined in the specification is missing from the subschemas.
+
+**Why this is a problem**
+
+If subschemas do not define the discriminator property, validation cannot reliably select the correct schema.
+
+**How this can be resolved**
+
+- Add the discriminator property to each subschema and mark it required.
+- Ensure the discriminator mapping values align with the schema definitions.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="r3003" className="rule-detail-heading">R3003: Missing discriminator</h3>
+
+The discriminator property defined in the specification is missing.
+
+**Why this is a problem**
+
+Without the discriminator property, a composed schema cannot determine which subschema should apply.
+
+**How this can be resolved**
+
+- Include the discriminator property in the payload.
+- If the discriminator is not needed, remove it and adjust the composed schema.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="r3004" className="rule-detail-heading">R3004: Property not in any schema options</h3>
+
+The property is not defined in any available schema options.
+
+**Why this is a problem**
+
+With `anyOf`, a property that does not exist in any option indicates the payload does not match the allowed shapes.
+
+**How this can be resolved**
+
+- Send a payload that matches at least one `anyOf` option.
+- If the property is valid, add it to one of the option schemas or add another option.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="r3005" className="rule-detail-heading">R3005: Property matches no schema option</h3>
+
+The property does not satisfy any available schema options.
+
+**Why this is a problem**
+
+Even if a property exists in multiple options, it must still satisfy at least one option's constraints.
+
+**How this can be resolved**
+
+- Provide a value that satisfies one of the schema options.
+- If the value type is valid, update the specification to allow it.
+
+---
+
+### OAS Codes — OpenAPI Specification & Parsing Details
+
+<h3 id="oas0001" className="rule-detail-heading">OAS0001: Invalid min length</h3>
+
+Minimum length must be a positive integer (`>= 0` for strings, `>= 1` for numbers).
+
+```yaml
+type: string
+minLength: -1
+```
+
+**How this can be resolved**
+
+- Set `minLength` to a valid non-negative/positive integer.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="oas0002" className="rule-detail-heading">OAS0002: Invalid max length</h3>
+
+Maximum length must be greater than or equal to minimum length.
+
+```yaml
+type: string
+minLength: 10
+maxLength: 5
+```
+
+**How this can be resolved**
+
+- Ensure `maxLength` is greater than or equal to `minLength`.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="oas0003" className="rule-detail-heading">OAS0003: Excessive length</h3>
+
+Length should not exceed recommended maximum of 4 MB.
+
+```yaml
+type: string
+maxLength: 2147483647
+```
+
+**How this can be resolved**
+
+- Reduce `maxLength` to 4 MB or lower. To ensure large strings can be safely generated, Specmatic proactively treats any length above 4 MB as 4 MB.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="oas0004" className="rule-detail-heading">OAS0004: Pattern length conflict</h3>
+
+Pattern must be able to generate values matching the minimum and maximum length.
+
+```yaml
+type: string
+minLength: 1
+maxLength: 1
+pattern: "^[0-9]{2}$"
+```
+
+**How this can be resolved**
+
+- Update the `pattern` or length constraints so they are compatible.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="oas0005" className="rule-detail-heading">OAS0005: Invalid numeric bounds</h3>
+
+Maximum must be greater than or equal to minimum.
+
+```yaml
+type: number
+minimum: 10
+maximum: 5
+```
+
+**How this can be resolved**
+
+- Ensure `maximum` is greater than or equal to `minimum`.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="oas0006" className="rule-detail-heading">OAS0006: Invalid min properties</h3>
+
+Minimum property count must be non-negative and achievable with the permitted properties.
+
+**Why this is a problem**
+
+If `minProperties` is negative or exceeds the number of declared properties when `additionalProperties: false`, no valid object can satisfy the schema.
+
+**How this can be resolved**
+
+- Set `minProperties` to a non-negative integer within the permitted property count.
+- Allow `additionalProperties` if extra properties are intended.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="oas0007" className="rule-detail-heading">OAS0007: Invalid max properties</h3>
+
+Maximum property count must be non-negative and accommodate the minimum and required properties.
+
+**Why this is a problem**
+
+If `maxProperties` is smaller than `minProperties` or the number of `required` properties, no valid object can satisfy the schema.
+
+**How this can be resolved**
+
+- Increase `maxProperties` so it is at least as large as `minProperties` and the required property count.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="oas0010" className="rule-detail-heading">OAS0010: Invalid parameter definition</h3>
+
+Parameters must define required properties such as `name`, `in`, and `schema` (and `items` for arrays).
+
+```yaml
+parameters:
+  - in: query
+    required: true
+```
+
+**How this can be resolved**
+
+- Define required parameter properties (`name`, `in`, `schema`, and `required` where applicable).
+
+<hr className="rule-detail-divider" />
+
+<h3 id="oas0011" className="rule-detail-heading">OAS0011: Missing path parameter</h3>
+
+All path template segments must be defined as parameters.
+
+```yaml
+paths:
+  /orders/{id}:
+    get:
+      responses:
+        "200":
+          description: OK
+```
+
+**How this can be resolved**
+
+- Add parameter definitions for every path template segment.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="oas0012" className="rule-detail-heading">OAS0012: Required query object conflict</h3>
+
+A required form-exploded object query parameter must have at least one required schema property to make a concrete query parameter mandatory.
+
+**Why this is a problem**
+
+OpenAPI serializes `style: form` and `explode: true` object query parameters as individual query parameters. There is no wrapper query parameter for the object itself.
+
+**How this can be resolved**
+
+- Add at least one property to the object's `required` list.
+- If none of the object properties must be present, set the query parameter `required` value to `false` or remove it.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="oas0013" className="rule-detail-heading">OAS0013: Query parameter type collision</h3>
+
+Multiple query parameter declarations serialize to the same query-string key, but they do not resolve to the same schema. Reported as a warning.
+
+**Why this is a problem**
+
+When two query parameters produce the same wire key with different types or constraints, Specmatic cannot apply both definitions at runtime. If parsing continues, Specmatic uses the last declared query parameter schema as authoritative.
+
+**How this can be resolved**
+
+- Rename or restructure one of the parameters so they no longer serialize to the same wire key.
+- If the wire key must stay the same, align the schemas.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="oas0014" className="rule-detail-heading">OAS0014: Invalid nested query parameter example</h3>
+
+Nested query parameter examples must use valid keys that match the parameter schema and the nested query syntax inferred by Specmatic.
+
+**How this can be resolved**
+
+- Use one supported nested query key style consistently within the example.
+- Fix malformed keys and ensure every nested key maps to a property declared in the query parameter schema.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="oas0015" className="rule-detail-heading">OAS0015: Unsupported nested query parameter schema</h3>
+
+Nested query parameter schemas must resolve to unambiguous object, array, or scalar shapes. Composed schemas (`oneOf`, `anyOf`, `allOf`) under nested query object properties are not supported.
+
+**How this can be resolved**
+
+- Replace composed nested query schemas with a concrete object schema.
+- Add `items` to array query schemas.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="oas0021" className="rule-detail-heading">OAS0021: Security scheme missing</h3>
+
+Referenced security schemes must be defined and resolvable.
+
+**How this can be resolved**
+
+- Define the referenced security scheme in `components.securitySchemes` or update the reference.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="oas0030" className="rule-detail-heading">OAS0030: Media type overridden</h3>
+
+Media types should not be overridden by `Content-Type` parameters. The OpenAPI specification disallows defining a `Content-Type` parameter alongside a `requestBody` or `responses` content type.
+
+**How this can be resolved**
+
+- Remove the conflicting `Content-Type` parameter.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="oas0031" className="rule-detail-heading">OAS0031: Invalid response status</h3>
+
+Response status must be a valid integer or literal `"default"`.
+
+```yaml
+responses:
+  "2xx":
+    description: OK
+```
+
+**How this can be resolved**
+
+- Use valid numeric status codes or `default` for responses.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="oas0032" className="rule-detail-heading">OAS0032: Undeclared request variant response requires external example</h3>
+
+`405` and `415` responses describe requests outside the declared operation shape. Specmatic does not generate tests or inline mock data for them from the response definition alone.
+
+**How this can be resolved**
+
+- Provide external examples for the `405` or `415` responses that you want Specmatic to test or mock.
+- Remove the response if it is not intended to be exercised.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="oas0033" className="rule-detail-heading">OAS0033: Method Not Allowed response has no disallowed method</h3>
+
+A `405` response may never occur because all HTTP methods (`GET`, `POST`, `PUT`, `DELETE`, `PATCH`, `OPTIONS`, `HEAD`, `TRACE`) are already declared on the path.
+
+**How this can be resolved**
+
+- Remove the `405` response when all HTTP methods are valid for the path.
+- If a method should be disallowed, do not declare it on the path and provide an external example for the `405` variant.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="oas0041" className="rule-detail-heading">OAS0041: Unresolved reference</h3>
+
+References must resolve to a valid reusable component.
+
+```yaml
+schema:
+  $ref: "#/components/schemas/MissingType"
+```
+
+**How this can be resolved**
+
+- Fix the `$ref` to point to an existing component, or add the missing component.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="oas0042" className="rule-detail-heading">OAS0042: Invalid <code>$ref</code> usage</h3>
+
+A `$ref` should not define sibling properties as per OAS 3.0 standards. Sibling properties are ignored in OAS 3.0.
+
+```yaml
+schema:
+  $ref: "#/components/schemas/Order"
+  description: Order response
+```
+
+**How this can be resolved**
+
+- Move sibling properties into the referenced schema or remove them.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="oas0043" className="rule-detail-heading">OAS0043: Unclear schema</h3>
+
+The intent of this schema is unclear or may not be supported (for example, an empty `allOf: []`).
+
+**How this can be resolved**
+
+- Simplify the schema or reach out to the Specmatic team for help.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="oas0044" className="rule-detail-heading">OAS0044: Invalid <code>additionalProperties</code> usage</h3>
+
+`additionalProperties` should only be used within object schemas.
+
+```yaml
+type: string
+additionalProperties: true
+```
+
+**How this can be resolved**
+
+- Use `additionalProperties` only on object schemas, or move it into the appropriate object definition.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="oas0045" className="rule-detail-heading">OAS0045: Conflicting discriminator mapping</h3>
+
+A discriminator mapping conflicts with the discriminator value of its referenced schema.
+
+**How this can be resolved**
+
+- Align the discriminator mapping key/value with the discriminator property schema in the referenced component.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="oas9999" className="rule-detail-heading">OAS9999: Unsupported feature</h3>
+
+This feature is currently not yet supported. Consider reaching out to the Specmatic team if you would like support prioritized.
+
+---
+
+### T Codes — Test Execution & Skip Reasons Details
+
+<h3 id="t00001" className="rule-detail-heading">T00001: Excluded by Filter</h3>
+
+**What happened**
+
+This operation was skipped because it did not match the specified [filter](/spec_driven_api_development/contract_testing#running-specific-tests).
+
+**What you can do**
+
+Revise the filter expression in your [Specmatic config](/spec_driven_api_development/contract_testing#declaring-contracts-in-configuration) to include this operation.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="t00002" className="rule-detail-heading">T00002: Examples Required</h3>
+
+**What happened**
+
+This operation was skipped because it requires examples, but none were provided. By default, only `2xx` operations are generated automatically (`400` may be generated if [Schema Resiliency](/references/configuration/test-configuration#resiliency-tests) is enabled).
+
+**What you can do**
+
+- Provide at least one example for this operation.
+- For `400` operations, consider enabling [Schema Resiliency](/references/configuration/test-configuration#resiliency-tests).
+
+<hr className="rule-detail-divider" />
+
+<h3 id="t00003" className="rule-detail-heading">T00003: Examples Required in Strict Mode</h3>
+
+**What happened**
+
+This operation was skipped because [strict mode](/spec_driven_api_development/contract_testing/#strict-mode) is enabled and no valid example was found (irrespective of schema resiliency).
+
+**What you can do**
+
+Provide at least one valid example for this operation, or disable strict mode.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="t00004" className="rule-detail-heading">T00004: Generative Disabled</h3>
+
+**What happened**
+
+This operation was skipped because it requires schema resiliency to be enabled. Occurs exclusively for `400` responses that lack examples.
+
+**What you can do**
+
+- Provide at least one valid example for this operation.
+- Enable schema resiliency in your [Specmatic configuration](/references/configuration/test-configuration#resiliency-tests).
+
+<hr className="rule-detail-divider" />
+
+<h3 id="t00005" className="rule-detail-heading">T00005: Maximum Test Count Exceeded</h3>
+
+**What happened**
+
+This operation was skipped because execution reached the maximum permitted test count (Studio SaaS restricts test counts per run).
+
+**What you can do**
+
+Reach out to the Specmatic team for unrestricted test suites.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="t00006" className="rule-detail-heading">T00006: Accept Mismatch</h3>
+
+**What happened**
+
+The request [Accept header](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Accept) does not match the response content type defined for this operation.
+
+**What you can do**
+
+- Update the request `Accept` header to match the declared response media type.
+- Ensure the OpenAPI response content types and example headers are aligned.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="t00007" className="rule-detail-heading">T00007: Undeclared Request Variant Example Required</h3>
+
+**What happened**
+
+`405` and `415` undeclared request variant responses are executed only from external examples, and no external example was provided.
+
+**What you can do**
+
+Provide an external example for the `405` or `415` response you want to execute.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="t10001" className="rule-detail-heading">T10001: Executed Using Example</h3>
+
+**What happened**
+
+This operation was executed using an available inline or external example.
+
+**What you can do**
+
+Retain the example if this execution was intended, or remove it if not.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="t10002" className="rule-detail-heading">T10002: Executed Using Generation</h3>
+
+**What happened**
+
+This operation was executed using generated payloads due to the absence of a usable example.
+
+**What you can do**
+
+- Provide an example for the operation.
+- Enable strict mode to ensure only operations with valid examples are executed.
+- If an example already exists, verify that it is valid and loaded by Specmatic.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="t10003" className="rule-detail-heading">T10003: Executed Using Positive Generation</h3>
+
+**What happened**
+
+This operation was executed using positive payload generation (enabled in [Schema Resiliency](/references/configuration/test-configuration#resiliency-tests)).
+
+**What you can do**
+
+Disable positive generation in the [Specmatic configuration](/references/configuration/test-configuration#resiliency-tests) if not desired.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="t10004" className="rule-detail-heading">T10004: Executed Using Negative Generation</h3>
+
+**What happened**
+
+This operation was executed using negative payload generation (enabled in [Schema Resiliency](/references/configuration/test-configuration#resiliency-tests)).
+
+**What you can do**
+
+Disable negative generation in the [Specmatic configuration](/references/configuration/test-configuration#resiliency-tests) if not desired.
