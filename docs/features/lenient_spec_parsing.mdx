@@ -36,11 +36,23 @@ specmatic test --lenient
 
 ### Configuration
 
-Configure `lenientMode` in your Specmatic configuration file for contract tests or mocks:
+For a V3 contract test, assuming your OpenAPI specification is at `./specs/spec.yaml` and the service runs at `http://localhost:8080`, configure `lenientMode` like this:
 
 ```yaml
 version: 3
 systemUnderTest:
+  service:
+    definitions:
+      - definition:
+          source:
+            filesystem:
+              directory: ./specs
+          specs:
+            - spec.yaml
+    runOptions:
+      openapi:
+        type: test
+        baseUrl: http://localhost:8080
   settings:
     lenientMode: true
 dependencies:
