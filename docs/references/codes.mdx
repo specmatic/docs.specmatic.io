@@ -59,6 +59,7 @@ Click any **Code** below to jump to its full explanation, examples, and resoluti
 | <a href="#oas0005"><code>OAS0005</code></a> | Invalid numeric bounds | Error | Numeric `maximum` must be greater than or equal to `minimum`. |
 | <a href="#oas0006"><code>OAS0006</code></a> | Invalid min properties | Error | Minimum property count must be non-negative and achievable with permitted properties. |
 | <a href="#oas0007"><code>OAS0007</code></a> | Invalid max properties | Error | Maximum property count must be non-negative and accommodate `minProperties` and required properties. |
+| <a href="#oas0008"><code>OAS0008</code></a> | Invalid regex format | Error | Pattern must be a valid regular expression supported by Specmatic. |
 | <a href="#oas0010"><code>OAS0010</code></a> | Invalid parameter definition | Error | Parameters must define required properties such as `name`, `in`, and `schema`. |
 | <a href="#oas0011"><code>OAS0011</code></a> | Missing path parameter | Error | All path template segments must be defined as path parameters. |
 | <a href="#oas0012"><code>OAS0012</code></a> | Required query object conflict | Warning | A required form-exploded object query parameter must have at least one required property. |
@@ -75,6 +76,11 @@ Click any **Code** below to jump to its full explanation, examples, and resoluti
 | <a href="#oas0043"><code>OAS0043</code></a> | Unclear schema | Error | The intent of this schema is unclear or may not be supported. |
 | <a href="#oas0044"><code>OAS0044</code></a> | Invalid `additionalProperties` usage | Error | `additionalProperties` should only be used within object schemas. |
 | <a href="#oas0045"><code>OAS0045</code></a> | Conflicting discriminator mapping | Error | A discriminator mapping conflicts with the discriminator value of its referenced schema. |
+| <a href="#oas0046"><code>OAS0046</code></a> | Enum nullability mismatch | Error | Nullable enums must include `null` in their values, and non-nullable enums must not. |
+| <a href="#oas0047"><code>OAS0047</code></a> | Enum value schema mismatch | Error | Enum values must match the declared enum schema. |
+| <a href="#oas0048"><code>OAS0048</code></a> | OpenAPI 3.0 enum null coercion | Error | In OpenAPI 3.0.x, invalid or mixed-type enum values are coerced to `null` by the parser before validation, so a genuine `null` cannot be distinguished from a coerced value; reported separately to avoid mislabeling a genuine `null` as a type mismatch (`OAS0047`) or duplicating a nullability error (`OAS0046`). |
+| <a href="#oas0049"><code>OAS0049</code></a> | Missing discriminator property | Error | A schema targeted by a discriminator mapping must define the discriminator property. |
+| <a href="#oas0050"><code>OAS0050</code></a> | Missing schema definition | Error | A required schema definition is missing (for a media type, response header, or array item). |
 | <a href="#oas9999"><code>OAS9999</code></a> | Unsupported feature | Error | This feature is currently not yet supported by Specmatic. |
 
 ---
@@ -594,6 +600,21 @@ If `maxProperties` is smaller than `minProperties` or the number of `required` p
 
 <hr className="rule-detail-divider" />
 
+<h3 id="oas0008" className="rule-detail-heading">OAS0008: Invalid regex format</h3>
+
+Pattern must be a valid regular expression supported by Specmatic.
+
+**Why this is a problem**
+
+An invalid or unsupported regular expression in `pattern` cannot be compiled, so Specmatic cannot validate or generate matching strings. In [Lenient Mode](/features/lenient_mode), the incompatible `pattern` constraint is dropped.
+
+**How this can be resolved**
+
+- Fix the syntax of the regular expression in `pattern`.
+- Avoid regex constructs that are unsupported by Specmatic's automaton generator library.
+
+<hr className="rule-detail-divider" />
+
 <h3 id="oas0010" className="rule-detail-heading">OAS0010: Invalid parameter definition</h3>
 
 Parameters must define required properties such as `name`, `in`, and `schema` (and `items` for arrays).
@@ -802,6 +823,80 @@ A discriminator mapping conflicts with the discriminator value of its referenced
 **How this can be resolved**
 
 - Align the discriminator mapping key/value with the discriminator property schema in the referenced component.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="oas0046" className="rule-detail-heading">OAS0046: Enum nullability mismatch</h3>
+
+Nullable enums must include `null` in their values, and non-nullable enums must not.
+
+**Why this is a problem**
+
+If `nullable: true` is declared without `null` in `enum`, or a non-nullable enum contains `null`, the schema contradicts itself. In [Lenient Mode](/features/lenient_mode), Specmatic coerces enum nullability or adds/removes `null` to keep running.
+
+**How this can be resolved**
+
+- Include `null` in `enum` when the schema is nullable.
+- Remove `null` from `enum` (or mark the schema nullable) when it is not intended to be nullable.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="oas0047" className="rule-detail-heading">OAS0047: Enum value schema mismatch</h3>
+
+Enum values must match the declared enum schema.
+
+**Why this is a problem**
+
+When one or more enum entries do not satisfy the declared schema (for example, `"two"` on an `integer` enum), the contract becomes inconsistent. In [Lenient Mode](/features/lenient_mode), Specmatic coerces or ignores mismatched values, and if no values match, retains all values as a multi-type enum.
+
+**How this can be resolved**
+
+- Update enum entries so they match the declared schema type and constraints.
+- Or update the schema type to cover all valid enum values.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="oas0048" className="rule-detail-heading">OAS0048: OpenAPI 3.0 enum null coercion</h3>
+
+In OpenAPI 3.0.x, invalid or mixed-type enum values are coerced to `null` by the parser before validation, so a genuine `null` cannot be distinguished from a coerced value; reported separately to avoid mislabeling a genuine `null` as a type mismatch ([`OAS0047`](#oas0047)) or duplicating a nullability error ([`OAS0046`](#oas0046)).
+
+**Why this is a problem**
+
+In OpenAPI 3.0.x, the parser can silently coerce invalid or mixed-type enum entries to `null` before Specmatic validates the schema, masking the original invalid value.
+
+**How this can be resolved**
+
+- Inspect the raw YAML enum entries for mismatched or invalid types (not just the `nullable` flag).
+- Fix the offending entries or align the schema type.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="oas0049" className="rule-detail-heading">OAS0049: Missing discriminator property</h3>
+
+A schema targeted by a discriminator mapping must define the discriminator property.
+
+**Why this is a problem**
+
+Without the discriminator property on the mapped target schema, Specmatic cannot constrain that subtype using the mapped discriminator value. In [Lenient Mode](/features/lenient_mode), the target schema is left without the discriminator constraint.
+
+**How this can be resolved**
+
+- Add the discriminator property to every schema referenced in `discriminator.mapping` and ensure it is marked required.
+
+<hr className="rule-detail-divider" />
+
+<h3 id="oas0050" className="rule-detail-heading">OAS0050: Missing schema definition</h3>
+
+A required schema definition is missing (for a media type, response header, or array item).
+
+**Why this is a problem**
+
+Media types, response headers, and array `items` need a schema so Specmatic knows how to validate and generate payloads. In [Lenient Mode](/features/lenient_mode), Specmatic substitutes a permissive fallback schema.
+
+**How this can be resolved**
+
+- Define `schema` on media types and response headers.
+- Define `items` on array schemas.
 
 <hr className="rule-detail-divider" />
 

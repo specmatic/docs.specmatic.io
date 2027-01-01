@@ -67,6 +67,7 @@ During OpenAPI parsing and conversion, Specmatic ignores non-fatal parser messag
 | `OAS0005` | Numeric `maximum` (or `exclusiveMaximum`) is less than `minimum` (or `exclusiveMinimum`) | Raises the effective maximum above the effective minimum. | [`invalid-numeric-bounds`](/features/linter/specification-formats/openapi/rules/schema/invalid-numeric-bounds) |
 | `OAS0006` | `minProperties` is negative or exceeds declared properties when `additionalProperties: false` | Clamps `minProperties` to `0` or to the number of declared properties. | [`impossible-object-cardinality`](/features/linter/specification-formats/openapi/rules/schema/impossible-object-cardinality) |
 | `OAS0007` | `maxProperties` is negative or smaller than `minProperties` or required property count | Raises `maxProperties` to satisfy `minProperties` and required properties. | [`invalid-max-properties`](/features/linter/specification-formats/openapi/rules/schema/invalid-max-properties) |
+| [`OAS0008`](/references/codes#oas0008) | Invalid or unsupported regex format in `pattern` | Drops the invalid or unsupported regex constraint. | [`invalid-regex-format`](/features/linter/specification-formats/openapi/rules/schema/invalid-regex-format) |
 
 ### Parameters and query serialization
 
@@ -97,17 +98,16 @@ During OpenAPI parsing and conversion, Specmatic ignores non-fatal parser messag
 | `OAS0043` | Schema type is unclear or unrecognized | Accepts any value. | [`schema-unclear`](/features/linter/specification-formats/openapi/rules/schema/schema-unclear) |
 | `OAS0044` | `additionalProperties` declared on a non-object schema | Removes and ignores `additionalProperties`. | [`invalid-additional-properties-usage`](/features/linter/specification-formats/openapi/rules/schema/invalid-additional-properties-usage) |
 | `OAS0045` | Conflicting discriminator declarations or mapping values incompatible with schema | Keeps the selected parent/explicit discriminator declaration or declared property schema. | [`conflicting-discriminator-declarations`](/features/linter/specification-formats/openapi/rules/schema/conflicting-discriminator-declarations), [`discriminator-value-schema-conflict`](/features/linter/specification-formats/openapi/rules/schema/discriminator-value-schema-conflict) |
+| [`OAS0046`](/references/codes#oas0046) | Enum nullability conflicts (`null` in non-nullable enum, or nullable enum missing `null`) | Coerces enum nullability or adds/removes `null` from allowed values. | [`enum-nullability-coercion`](/features/linter/specification-formats/openapi/rules/schema/enum-nullability-coercion) |
+| [`OAS0047`](/references/codes#oas0047) | Enum value(s) do not match the declared enum schema | Coerces or drops mismatched values; if none match, retains all values as a multi-type enum. | [`enum-value-schema-mismatch`](/features/linter/specification-formats/openapi/rules/schema/enum-value-schema-mismatch), [`enum-no-matching-values`](/features/linter/specification-formats/openapi/rules/schema/enum-no-matching-values) |
+| [`OAS0048`](/references/codes#oas0048) | OpenAPI 3.0.x parser coerces invalid/mixed-type enum entries to `null` | Logs a diagnostic explaining the OpenAPI 3.0.x coercion. | [`oas30-enum-null-coercion`](/features/linter/specification-formats/openapi/rules/schema/oas30-enum-null-coercion) |
+| [`OAS0049`](/references/codes#oas0049) | Missing discriminator property on a schema targeted by `discriminator.mapping` | Leaves the target schema without the discriminator constraint. | [`discriminator-property-missing`](/features/linter/specification-formats/openapi/rules/schema/discriminator-property-missing) |
+| [`OAS0050`](/references/codes#oas0050) | Missing `schema` on media types or response headers, or missing `items` on array schemas | Substitutes a permissive fallback schema. | [`missing-schema-fallback`](/features/linter/specification-formats/openapi/rules/schema/missing-schema-fallback) |
 | `OAS9999` | Unsupported security scheme type/location, or object query parameter not using `style: form` with `explode: true` | Ignores the unsupported scheme or object query parameter. | [`unsupported-security-scheme`](/features/linter/specification-formats/openapi/rules/security/unsupported-security-scheme), [`unsupported-object-query-parameter-style`](/features/linter/specification-formats/openapi/rules/parameters/unsupported-object-query-parameter-style) |
 
 ### Additional untagged recoveries
 
-Lenient mode also recovers from several specification issues that do not carry an `OASxxxx` code:
-
-- **Invalid regex format** in `pattern` — drops the invalid regex (`invalid-regex-format`).
-- **Enum nullability & value mismatches** — coerces enum nullability, removes or coerces mismatched values, or falls back to a multi-type enum (`enum-nullability-coercion`, `enum-value-schema-mismatch`, `enum-no-matching-values`, `oas30-enum-null-coercion`).
-- **Missing discriminator property** on a mapped target schema — leaves the target schema without the discriminator constraint (`discriminator-property-missing`).
-- **Missing `schema` on media types or response headers, and missing `items` on array schemas** — substitutes a permissive default schema (`missing-schema-fallback`).
-- **Invalid external examples** — skips invalid examples during lenient test runs instead of aborting (see [External Examples](/features/external_examples)).
+Lenient mode also recovers from invalid external examples by skipping them during lenient test runs instead of aborting (see [External Examples](/features/external_examples)).
 
 ---
 
