@@ -1,18 +1,18 @@
 ---
-title: Lenient Mode
+title: Lenient Spec Parsing
 sidebar_position: 10
 description: Load and run OpenAPI specifications that have recoverable issues by logging warnings and applying safe fallbacks instead of aborting.
 ---
 
 import {CommercialBadge} from "../../src/components/CommercialBadge";
 
-# Lenient Mode <CommercialBadge/>
+# Lenient Spec Parsing <CommercialBadge/>
 
 Lenient mode lets Specmatic keep running against real-world OpenAPI specifications that contain recoverable inconsistencies, instead of failing fast during specification parsing and conversion.
 
 By default, Specmatic validates OpenAPI specifications strictly and stops when it encounters contradictory constraints, missing definitions, unresolved references, or unsupported shapes. When lenient mode is enabled, Specmatic records each issue as a diagnostic warning with its source location and fallback action, applies a safe workaround, and continues running tests, mocks, or example validation.
 
-:::tip Pair Lenient Mode with Skeptic
+:::tip[Pair Lenient Spec Parsing with Skeptic]
 Lenient mode keeps pipelines unblocked while legacy or third-party specs are being fixed. To catch these same issues **proactively** before they reach contract tests or mocks, run [Skeptic](/features/linter) — every active lenient check has a matching built-in OpenAPI linter rule.
 :::
 
